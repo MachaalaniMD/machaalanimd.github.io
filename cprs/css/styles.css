@@ -1155,9 +1155,33 @@ textarea:focus, input:focus, select:focus {
   margin-top: 12px;
 }
 
+.modal-wide {
+  max-width: 860px;
+}
+
+.audit-body h3 {
+  margin: 14px 0 6px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
 .audit-body ul {
+  margin: 0 0 10px;
   padding-left: 18px;
-  line-height: 1.55;
+  line-height: 1.5;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.legal-caps {
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
 }
 
 .toast {

@@ -120,7 +120,7 @@
               class="btn btn-ghost btn-sm btn-full"
               id="btn-open-audit"
             >
-              Privacy &amp; Source Audit
+              Privacy, Terms &amp; Disclaimers
             </button>
           </div>
         </div>
@@ -689,22 +689,59 @@
       </div>
     </div>
 
-    <!-- PRIVACY & SOURCE AUDIT MODAL -->
+    <!-- PRIVACY, TERMS & COMPREHENSIVE DISCLAIMER MODAL -->
     <div class="modal-backdrop" id="audit-modal" hidden>
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="audit-modal-title">
+      <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="audit-modal-title">
         <div class="modal-head">
-          <h2 id="audit-modal-title">Privacy, Offline &amp; Source Audit</h2>
+          <h2 id="audit-modal-title">Privacy Policy, Terms of Use &amp; Clinical Disclaimers</h2>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-audit-close">Close</button>
         </div>
         <div class="audit-body">
+          <div class="alert alert-warn mb-sm">
+            <strong>Important Notice:</strong> By accessing or using CPRS Workbench, you agree to these Terms of Use, Privacy Policy, and Disclaimers. If you do not agree, do not use this tool.
+          </div>
+
+          <h3>1. Technical Privacy Architecture (Zero-Backend &amp; Zero-Collection)</h3>
           <ul>
-            <li><strong>Zero Network Transmission:</strong> Enforced by <code>Content-Security-Policy: connect-src 'none'; form-action 'none';</code> and zero external scripts, fonts, or CDNs.</li>
-            <li><strong>No Clinical Text Persistence:</strong> Pasted notes, labs, meds, and extracted file contents live strictly in browser RAM and are wiped on tab close or via <em>Wipe All Session Data</em>.</li>
-            <li><strong>Public Source Inspection:</strong> Unminified plain HTML, CSS, and JS designed for transparent inspection in <code>machaalanimd.github.io/cprs</code>.</li>
-            <li><strong>VA Policy Reminder:</strong> Only process real patient data on VA-approved workstations / channels per your local VA ISO and Privacy Officer guidance.</li>
+            <li><strong>No Servers, No Network Transmission:</strong> CPRS Workbench is a 100% client-side static application. Outbound network calls and form submissions are blocked at the browser level via <code>Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none';</code> with zero external scripts, fonts, cookies, analytics, or telemetry.</li>
+            <li><strong>No Storage of Clinical Text:</strong> Pasted notes, vitals, labs, medication lists, consult drafts, and loaded <code>.txt</code> files remain strictly in volatile browser memory (RAM) and are discarded when you close/reload the tab or click <em>Wipe All Session Data</em>.</li>
+            <li><strong>Minimal Local Settings Only:</strong> Only your light/dark theme preference (<code>theme</code>) and optional custom VA formulary JSON (<code>cprs_custom_formulary_v1</code>) are written to <code>localStorage</code>. Never place patient identifiers in custom formulary JSON.</li>
+            <li><strong>Static Hosting &amp; Offline Execution:</strong> This site is hosted as public static files on GitHub Pages (which handles standard TLS/HTTP edge transport outside application code). For air-gapped or maximum-control use, you may download the repository and open <code>index.html</code> directly offline (<code>file://</code>).</li>
+            <li><strong>Public Source Auditability:</strong> All HTML, CSS, and unminified JavaScript are publicly inspectable at <code>github.com/MachaalaniMD/machaalanimd.github.io/tree/main/cprs</code>.</li>
           </ul>
+
+          <h3>2. No Medical Advice &amp; Independent Clinical Judgment</h3>
+          <ul>
+            <li><strong>Workflow Aid Only — Not a Medical Device:</strong> CPRS Workbench is an informational text-formatting and workflow utility only. It is not a medical device, is not FDA-cleared or FDA-approved, and does not provide medical advice, diagnosis, treatment, or prescribing recommendations.</li>
+            <li><strong>Mandatory Independent Verification:</strong> Parsing regexes, fishbone formatting, renal eGFR/CrCl estimates, drug-duplication flags, VA formulary tiers, and plain-language translations can miss edge cases, misread atypical CPRS formatting, or become outdated as medical guidelines evolve. Licensed clinicians must independently verify every lab value, unit, reference range, medication dose, drug interaction, formulary status, and clinical decision directly in the official electronic health record (CPRS) before acting.</li>
+            <li><strong>No Institutional Affiliation:</strong> This independent project is not affiliated with, endorsed by, sponsored by, or maintained by the U.S. Department of Veterans Affairs (VA), Veterans Health Administration (VHA), or any hospital or healthcare system.</li>
+          </ul>
+
+          <h3>3. HIPAA, PHI &amp; VA Information Security Compliance</h3>
+          <ul>
+            <li><strong>Do Not Enter Unauthorized PHI:</strong> You are strictly prohibited from pasting, uploading, or processing Protected Health Information (PHI) or Personally Identifiable Information (PII) on personal devices, unapproved networks, or any environment where doing so violates HIPAA, HITECH, VA Directive 6500, or your facility's Information Security Officer (ISO) and Privacy Officer rules.</li>
+            <li><strong>Intended Use:</strong> Use this tool exclusively with synthetic/de-identified data or within workflows explicitly approved by your local institution. You bear sole responsibility for ensuring regulatory and institutional compliance.</li>
+          </ul>
+
+          <h3>4. Disclaimer of Warranties ("AS IS")</h3>
+          <p class="legal-caps">
+            THIS SOFTWARE AND ALL CONTENT, PARSERS, CALCULATIONS, FORMULARY DATA, AND OUTPUTS ARE PROVIDED "AS IS" AND "AS AVAILABLE," WITH ALL FAULTS AND WITHOUT WARRANTIES OR REPRESENTATIONS OF ANY KIND, EXPRESS, IMPLIED, OR STATUTORY, INCLUDING WITHOUT LIMITATION ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, ACCURACY, COMPLETENESS, RELIABILITY, OR UNINTERRUPTED AVAILABILITY. YOUR USE OF THIS TOOL IS ENTIRELY AT YOUR SOLE RISK.
+          </p>
+
+          <h3>5. Limitation of Liability</h3>
+          <p class="legal-caps">
+            TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE AUTHOR, CONTRIBUTORS, OR LICENSORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, OR PUNITIVE DAMAGES—INCLUDING WITHOUT LIMITATION PERSONAL INJURY, WRONGFUL DEATH, CLINICAL ERROR, LOSS OF DATA, CORRUPTION OF DATA, BUSINESS INTERRUPTION, OR LOSS OF PROFITS—ARISING OUT OF OR RELATING TO YOUR USE OF OR INABILITY TO USE THIS TOOL, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+          </p>
+
+          <h3>6. Acceptable Use, Systems Reliability, Export Controls &amp; Governing Law</h3>
+          <ul>
+            <li><strong>Prohibited Conduct:</strong> You may not use this tool for any unlawful purpose, to breach third-party privacy rights, to introduce malicious code, or to imply institutional or author endorsement of third-party products or services.</li>
+            <li><strong>Availability &amp; Changes:</strong> Availability is not guaranteed 24/7, and features or these terms may be modified or discontinued at any time without notice.</li>
+            <li><strong>Export Restrictions &amp; Jurisdiction:</strong> Use is subject to applicable U.S. export control laws and regulations. These terms are intended for U.S. users and governed by applicable federal law and the laws of the State of Delaware, USA, without regard to conflict-of-law principles.</li>
+          </ul>
+
           <div class="sub-block">
-            <h3>Current <code>localStorage</code> Keys in This Origin</h3>
+            <h3>Live <code>localStorage</code> Audit on This Origin</h3>
             <pre class="cprs-output" id="audit-storage-dump"></pre>
           </div>
         </div>

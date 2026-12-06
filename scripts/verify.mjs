@@ -59,7 +59,7 @@ assert.match(renderBlocks([{type:'list-item',runs:[{t:'3) Original step three'}]
 assert.ok(!renderBlocks([{type:'paragraph',runs:[{t:'<script>alert(1)</script>'}]}]).includes('<script>'));assert.ok(!renderRuns([{t:'unsafe',href:'javascript:alert(1)'}]).includes('href='));
 assert.match(renderBlocks([{type:'list-item',runs:[{t:'3) Original step three'}]}]),/li value="3"/);
 assert.ok(!renderBlocks([{type:'paragraph',runs:[{t:'12.5-25 qD'}]}]).includes('<ol>'));
-const home=await readFile(resolve(root,'index.html'),'utf8');assert.ok(home.includes('https://machaalanimd.github.io/sage/'));assert.ok(home.includes('href="folio/"'));assert.ok(home.includes('Marc Machaalani'));
+const home=await readFile(resolve(root,'index.html'),'utf8');assert.ok(home.includes('https://marcmachaalani.com/projects/sage/'));assert.ok(home.includes('href="folio/"'));assert.ok(home.includes('href="cprs/"'));assert.ok(home.includes('Marc Machaalani'));
 const reader=await readFile(resolve(root,'folio/folio.js'),'utf8');for(const api of ['localStorage','sessionStorage','sendBeacon','XMLHttpRequest','sourceSvg'])assert.ok(!reader.includes(api));assert.equal((reader.match(/fetch\(/g)||[]).length,1);
 for(const [q,name] of [['AKI','Acute Kidney Injury'],['HFpEF','Heart Failure'],['AF','Atrial Fibrillation & Flutter']]){const ranked=topics.map(t=>({t,n:scoreTopic(t,q)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);assert.equal(ranked[0].t.title,name);}
 assert.equal(scoreTopic({title:'Acute Liver Injury',category:'GI',text:'Liver disease'},'AKI'),0);
