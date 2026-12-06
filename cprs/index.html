@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"
+    />
+    <title>CPRS Workbench · Client-Side Clinical Utility Suite</title>
+    <meta
+      name="description"
+      content="100% client-side, zero-backend clinical workflow utilities for CPRS notes, medication reconciliation, consults, VA formulary lookup, cohort extraction, and discharge instructions."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f4e43'/%3E%3Cpath d='M20 20h24M20 32h24M20 44h15' stroke='%23eef5f2' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='46' cy='44' r='4.5' fill='%238fd4bf'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+    <script defer src="js/namespace.js"></script>
+    <script defer src="js/samples.js"></script>
+    <script defer src="js/parser.js"></script>
+    <script defer src="js/medrec.js"></script>
+    <script defer src="js/consult.js"></script>
+    <script defer src="js/formulary.js"></script>
+    <script defer src="js/extractor.js"></script>
+    <script defer src="js/discharge.js"></script>
+    <script defer src="js/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-workspace">Skip to workspace</a>
+
+    <div class="app-shell">
+      <div class="sidebar-scrim" id="sidebar-scrim" hidden></div>
+
+      <aside class="sidebar" id="sidebar" aria-label="Module Navigation">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">C+</div>
+          <div>
+            <div class="brand-title">CPRS Workbench</div>
+            <div class="brand-sub">Offline · Zero Backend</div>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="Clinical Tools">
+          <div class="nav-group-label">Daily Rounding &amp; Orders</div>
+          <button
+            type="button"
+            class="nav-btn is-active"
+            data-module="parser"
+            aria-current="page"
+          >
+            <span class="nav-num">1</span>
+            <span class="nav-text">
+              <span class="nav-name">Note &amp; Scut Parser</span>
+              <span class="nav-desc">Vitals, labs, fishbone, micro</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-btn" data-module="medrec">
+            <span class="nav-num">2</span>
+            <span class="nav-text">
+              <span class="nav-name">Med Rec &amp; Sig-Diff</span>
+              <span class="nav-desc">Diffs, duplications, renal</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-btn" data-module="consult">
+            <span class="nav-num">3</span>
+            <span class="nav-text">
+              <span class="nav-name">Consult &amp; I-PASS</span>
+              <span class="nav-desc">Checklists &amp; sign-out</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-btn" data-module="formulary">
+            <span class="nav-num">4</span>
+            <span class="nav-text">
+              <span class="nav-name">VA Formulary &amp; Orders</span>
+              <span class="nav-desc">CFU, PADR &amp; menu paths</span>
+            </span>
+          </button>
+
+          <div class="nav-group-label">Research &amp; Discharge</div>
+          <button type="button" class="nav-btn" data-module="extractor">
+            <span class="nav-num">5</span>
+            <span class="nav-text">
+              <span class="nav-name">Cohort Data Extractor</span>
+              <span class="nav-desc">Batch .txt regex &amp; CSV</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-btn" data-module="discharge">
+            <span class="nav-num">6</span>
+            <span class="nav-text">
+              <span class="nav-name">Discharge Translator</span>
+              <span class="nav-desc">Provider &amp; 6th-grade sheet</span>
+            </span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="privacy-card">
+            <div class="privacy-badge">
+              <span class="dot-ok" aria-hidden="true"></span>
+              CSP: <code>connect-src 'none'</code>
+            </div>
+            <p class="privacy-note">
+              Clinical text stays strictly in RAM and is never saved to
+              <code>localStorage</code> or sent over the network. Use synthetic
+              or VA-approved workflows only.
+            </p>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm btn-full"
+              id="btn-open-audit"
+            >
+              Privacy &amp; Source Audit
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main-col">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button
+              type="button"
+              class="btn btn-ghost btn-icon mobile-menu-btn"
+              id="btn-menu-toggle"
+              aria-label="Open navigation menu"
+              aria-expanded="false"
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" />
+              </svg>
+            </button>
+            <div>
+              <h1 class="page-title" id="topbar-title">Smart Note &amp; Scut-Sheet Parser</h1>
+              <p class="page-sub" id="topbar-sub">
+                Normalize CPRS vitals, tabular labs, fishbones, imaging, and microbiology in one pass.
+              </p>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              id="btn-theme-toggle"
+              aria-label="Toggle dark mode"
+            >
+              <span id="theme-label">Dark Mode</span>
+            </button>
+            <button
+              type="button"
+              class="btn btn-danger btn-sm"
+              id="btn-wipe-all"
+              title="Clear all pasted clinical text and outputs from memory"
+            >
+              Wipe All Session Data
+            </button>
+          </div>
+        </header>
+
+        <main class="workspace" id="main-workspace" tabindex="-1">
+          <!-- MODULE 1: SMART NOTE & SCUT-SHEET PARSER -->
+          <section class="module is-active" id="mod-parser" aria-labelledby="topbar-title">
+            <div class="split-grid">
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>Raw CPRS Paste Dump</h2>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-parser-sample">
+                      Load Synthetic Case
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-parser-clear">
+                      Clear
+                    </button>
+                  </div>
+                </div>
+                <label class="sr" for="parser-input">Paste raw CPRS vitals, labs, imaging, echo, micro, and active meds</label>
+                <textarea
+                  id="parser-input"
+                  class="code-input tall-input"
+                  spellcheck="false"
+                  placeholder="Paste CPRS Cover Sheet Vitals, Recent/All Labs, Echo report, CXR/CT impression, Microbiology cultures, and/or Active Meds..."
+                ></textarea>
+                <div class="meta-bar" id="parser-stats">
+                  Waiting for input — zero data leaves your browser.
+                </div>
+              </div>
+
+              <div class="stack-col">
+                <div class="panel">
+                  <div class="panel-head">
+                    <h2>Visual Rounding Sheet</h2>
+                    <span class="legend">
+                      <span class="flag-h">H = High</span>
+                      <span class="flag-l">L = Low</span>
+                    </span>
+                  </div>
+
+                  <div id="parser-visual-empty" class="empty-state">
+                    Paste CPRS data or click <strong>Load Synthetic Case</strong> to generate the rounding sheet and fishbone diagrams.
+                  </div>
+
+                  <div id="parser-visual" hidden>
+                    <div class="sub-block" id="parser-vitals-wrap" hidden>
+                      <h3>24h Vitals (Latest &amp; Range)</h3>
+                      <div class="vitals-grid" id="parser-vitals-cards"></div>
+                    </div>
+
+                    <div class="sub-block" id="parser-fishbone-wrap" hidden>
+                      <h3>BMP &amp; CBC Fishbones</h3>
+                      <div class="fishbones-row" id="parser-fishbones"></div>
+                    </div>
+
+                    <div class="sub-block" id="parser-labs-wrap" hidden>
+                      <h3>Normalized Labs (Deduplicated)</h3>
+                      <div class="table-scroll">
+                        <table class="data-table">
+                          <thead>
+                            <tr>
+                              <th>Test</th>
+                              <th>Latest</th>
+                              <th>Flag</th>
+                              <th>Units / Ref</th>
+                              <th>Prior</th>
+                            </tr>
+                          </thead>
+                          <tbody id="parser-labs-body"></tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <div class="sub-block" id="parser-diag-wrap" hidden>
+                      <h3>Echo, Imaging &amp; Microbiology</h3>
+                      <div class="diag-cards" id="parser-diag-cards"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="panel-head">
+                    <h2>CPRS Plain-Text Block</h2>
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                      id="btn-parser-copy"
+                    >
+                      Copy CPRS Plain-Text Block
+                    </button>
+                  </div>
+
+                  <div class="toggle-bar" role="group" aria-label="Note formatting options">
+                    <label class="toggle-chip">
+                      <input type="checkbox" id="opt-parser-abnormal" />
+                      <span>Abnormal Labs Only</span>
+                    </label>
+                    <label class="toggle-chip">
+                      <input type="checkbox" id="opt-parser-fishbone" checked />
+                      <span>Fishbone BMP/CBC</span>
+                    </label>
+                    <label class="toggle-chip">
+                      <input type="checkbox" id="opt-parser-imaging" checked />
+                      <span>Echo &amp; Imaging</span>
+                    </label>
+                    <label class="toggle-chip">
+                      <input type="checkbox" id="opt-parser-micro" checked />
+                      <span>Microbiology</span>
+                    </label>
+                    <label class="toggle-chip">
+                      <input type="checkbox" id="opt-parser-meds" checked />
+                      <span>Include Meds</span>
+                    </label>
+                  </div>
+
+                  <pre class="cprs-output" id="parser-output" aria-live="polite"></pre>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- MODULE 2: MEDICATION RECONCILIATION & SIG-DIFF -->
+          <section class="module" id="mod-medrec" hidden>
+            <div class="panel mb-md">
+              <div class="panel-head">
+                <h2>Patient Renal &amp; Dosing Context (Optional)</h2>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-medrec-sample">
+                    Load Synthetic Med Lists
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-medrec-swap">
+                    Swap Prior / Current
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-medrec-clear">
+                    Clear
+                  </button>
+                </div>
+              </div>
+              <div class="renal-grid">
+                <label class="field">
+                  <span>SCr (mg/dL)</span>
+                  <input type="number" step="0.1" min="0.1" id="mr-scr" placeholder="e.g. 1.9" />
+                </label>
+                <label class="field">
+                  <span>Age (yrs)</span>
+                  <input type="number" min="18" max="120" id="mr-age" placeholder="e.g. 82" />
+                </label>
+                <label class="field">
+                  <span>Sex (CKD-EPI)</span>
+                  <select id="mr-sex">
+                    <option value="M">Male</option>
+                    <option value="F">Female</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Weight (kg)</span>
+                  <input type="number" step="0.5" min="25" id="mr-weight" placeholder="e.g. 58" />
+                </label>
+                <label class="field">
+                  <span>Direct eGFR Override</span>
+                  <input type="number" min="1" max="160" id="mr-egfr-override" placeholder="Auto or enter" />
+                </label>
+                <div class="renal-readout" id="mr-egfr-readout">
+                  eGFR: —
+                </div>
+              </div>
+            </div>
+
+            <div class="dual-paste mb-md">
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>Prior / Home / JLV Meds</h2>
+                  <span class="pill-count" id="mr-prior-count">0 meds</span>
+                </div>
+                <label class="sr" for="mr-prior-input">Paste prior or outpatient medication list</label>
+                <textarea
+                  id="mr-prior-input"
+                  class="code-input med-input"
+                  spellcheck="false"
+                  placeholder="Paste prior discharge, outpatient VA, or JLV med list..."
+                ></textarea>
+              </div>
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>Current / Inpatient / Proposed Meds</h2>
+                  <span class="pill-count" id="mr-current-count">0 meds</span>
+                </div>
+                <label class="sr" for="mr-current-input">Paste current inpatient or proposed medication list</label>
+                <textarea
+                  id="mr-current-input"
+                  class="code-input med-input"
+                  spellcheck="false"
+                  placeholder="Paste current inpatient or discharge med list..."
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="alert-stack mb-md" id="mr-alerts"></div>
+
+            <div class="split-grid">
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>Side-by-Side Diff Table</h2>
+                  <div class="filter-pills" id="mr-filter-pills">
+                    <button type="button" class="chip is-active" data-filter="ALL">All</button>
+                    <button type="button" class="chip" data-filter="CHANGES">Changes Only</button>
+                    <button type="button" class="chip" data-filter="ADDED">Added</button>
+                    <button type="button" class="chip" data-filter="MODIFIED">Modified</button>
+                    <button type="button" class="chip" data-filter="REMOVED">Stopped/Hold</button>
+                  </div>
+                </div>
+                <div class="table-scroll">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Status</th>
+                        <th>Medication</th>
+                        <th>Prior Sig</th>
+                        <th>Current Sig</th>
+                      </tr>
+                    </thead>
+                    <tbody id="mr-diff-body">
+                      <tr>
+                        <td colspan="4" class="empty-cell">Paste medication lists above to compare.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>CPRS Med Rec Block</h2>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-medrec-copy">
+                    Copy CPRS Plain-Text Block
+                  </button>
+                </div>
+                <pre class="cprs-output" id="mr-output" aria-live="polite"></pre>
+              </div>
+            </div>
+          </section>
+
+          <!-- MODULE 3: STRUCTURED CONSULT & IPASS GENERATOR -->
+          <section class="module" id="mod-consult" hidden>
+            <div class="panel mb-md">
+              <div class="panel-head">
+                <h2>Specialty &amp; Template Selector</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-consult-clear">
+                  Reset Fields
+                </button>
+              </div>
+              <div class="filter-pills" id="consult-specialty-pills"></div>
+            </div>
+
+            <div class="split-grid">
+              <div class="panel">
+                <div class="panel-head">
+                  <h2 id="consult-form-title">Consult Details</h2>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-consult-pull">
+                    Pull Vitals/Labs from Parser
+                  </button>
+                </div>
+
+                <div class="prereq-box" id="consult-prereq-box">
+                  <div class="prereq-head">
+                    <strong>Prerequisite Validator</strong>
+                    <span id="consult-prereq-badge" class="badge"></span>
+                  </div>
+                  <div class="prereq-list" id="consult-prereq-list"></div>
+                </div>
+
+                <div class="form-stack">
+                  <div id="consult-question-wrap">
+                    <label class="field">
+                      <span>Focused Consult Question</span>
+                      <input type="text" id="consult-question" />
+                    </label>
+                    <div class="dual-fields">
+                      <label class="field">
+                        <span>Urgency / Callback</span>
+                        <input type="text" id="consult-urgency" placeholder="e.g. Routine inpatient / Pager #4412" />
+                      </label>
+                    </div>
+                    <label class="field">
+                      <span>Brief Clinical Context</span>
+                      <textarea id="consult-context" rows="3" placeholder="Age/Sex, relevant PMH, hospital day & brief course..."></textarea>
+                    </label>
+                  </div>
+
+                  <div id="consult-dynamic-fields" class="form-stack"></div>
+
+                  <label class="field">
+                    <span>Pertinent Vitals / Labs / Diagnostics</span>
+                    <textarea id="consult-vitals-labs" rows="4" class="code-input" placeholder="Paste or click 'Pull Vitals/Labs from Parser'..."></textarea>
+                  </label>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>CPRS Consult / Handoff Block</h2>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-consult-copy">
+                    Copy CPRS Plain-Text Block
+                  </button>
+                </div>
+                <div id="consult-warning-banner" class="alert alert-warn mb-sm" hidden></div>
+                <pre class="cprs-output" id="consult-output" aria-live="polite"></pre>
+              </div>
+            </div>
+          </section>
+
+          <!-- MODULE 4: VA FORMULARY & CPRS ORDER-SET QUICK LOOKUP -->
+          <section class="module" id="mod-formulary" hidden>
+            <div class="panel mb-md">
+              <div class="panel-head">
+                <h2>VA Formulary &amp; CPRS Order-Set Search</h2>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-formulary-edit">
+                    Customize Local JSON
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-formulary-reset">
+                    Reset Defaults
+                  </button>
+                </div>
+              </div>
+              <p class="hint-line">
+                Reference starter set. Tiers and CPRS quick-order paths vary by VISN/facility — customize locally for your medical center (non-PHI config saved in browser).
+              </p>
+              <div class="search-toolbar">
+                <label class="sr" for="formulary-search">Search generic, brand, indication, or CPRS order path</label>
+                <input
+                  type="search"
+                  id="formulary-search"
+                  class="search-input"
+                  placeholder="Search generic/brand (e.g. Entresto, DOAC, CTPA, HFrEF, hyperkalemia, daptomycin)..."
+                />
+                <select id="formulary-tier" aria-label="Filter by formulary tier">
+                  <option value="ALL">All Tiers</option>
+                  <option value="Formulary">Formulary</option>
+                  <option value="Prior Auth / CFU">Prior Auth / CFU</option>
+                  <option value="Non-Formulary (PADR)">Non-Formulary (PADR)</option>
+                </select>
+              </div>
+              <div class="filter-pills mt-sm" id="formulary-category-pills"></div>
+            </div>
+
+            <div class="formulary-grid" id="formulary-results"></div>
+          </section>
+
+          <!-- MODULE 5: COHORT DATA EXTRACTOR (QI / RESEARCH) -->
+          <section class="module" id="mod-extractor" hidden>
+            <div class="split-grid mb-md">
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>1. Load De-Identified .txt Notes</h2>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-ext-sample">
+                      Load 4 Synthetic Notes
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-ext-clear">
+                      Clear Files
+                    </button>
+                  </div>
+                </div>
+                <label class="dropzone" id="ext-dropzone" for="ext-file-input">
+                  <input type="file" id="ext-file-input" accept=".txt,.text,.log,.md" multiple hidden />
+                  <strong>Drop de-identified .txt files here</strong> or click to browse
+                  <span class="hint-line">Processed 100% locally in memory. Never upload raw PHI.</span>
+                </label>
+                <div class="file-chips" id="ext-file-list"></div>
+                <div class="alert alert-critical mt-sm" id="ext-phi-warning" hidden></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>2. Extraction Rules (Regex / Keyword)</h2>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-ext-run">
+                    Run Extraction
+                  </button>
+                </div>
+
+                <div class="mb-sm">
+                  <div class="field-label">Quick Add Presets:</div>
+                  <div class="filter-pills" id="ext-preset-pills"></div>
+                </div>
+
+                <div class="rule-builder">
+                  <input type="text" id="ext-rule-label" placeholder="Rule label (e.g. LVEF)" />
+                  <input type="text" id="ext-rule-pattern" placeholder="Regex pattern (e.g. EF\s*(\d+%))" />
+                  <input type="number" id="ext-rule-group" min="0" max="5" value="0" title="Capture group index (0 = full match)" />
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-ext-add-rule">Add Rule</button>
+                </div>
+
+                <div class="active-rules" id="ext-active-rules"></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>3. Audit Matches (±60 Char Context) &amp; Export CSV</h2>
+                <div class="btn-row">
+                  <span class="pill-count" id="ext-match-count">0 matches</span>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-ext-csv">
+                    Export Verified CSV
+                  </button>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>File</th>
+                      <th>Rule</th>
+                      <th>Extracted Value</th>
+                      <th>Context (±60 chars)</th>
+                      <th>Audit</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ext-results-body">
+                    <tr>
+                      <td colspan="5" class="empty-cell">Load .txt files and click Run Extraction.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- MODULE 6: DISCHARGE SUMMARY & PATIENT INSTRUCTIONS TRANSLATOR -->
+          <section class="module" id="mod-discharge" hidden>
+            <div class="split-grid">
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>Hospital Course &amp; Discharge Plan</h2>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-dc-sample">
+                      Load Synthetic Discharge
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-dc-clear">
+                      Clear
+                    </button>
+                  </div>
+                </div>
+
+                <div class="form-stack">
+                  <label class="field">
+                    <span>Primary Discharge Diagnosis</span>
+                    <input type="text" id="dc-dx" placeholder="e.g. Acute decompensated HFrEF, RLL CAP, resolved AKI" />
+                  </label>
+                  <label class="field">
+                    <span>Hospital Course (can include Medication Changes: / Follow-up: headers)</span>
+                    <textarea id="dc-course" rows="6" placeholder="Summarize admission, treatments, and discharge plan..."></textarea>
+                  </label>
+                  <label class="field">
+                    <span>Medication Changes (1 per line, optional if included above)</span>
+                    <textarea id="dc-meds" rows="3" placeholder="- Increased furosemide from 20 mg PO daily to 40 mg PO daily&#10;- Started empagliflozin 10 mg PO daily"></textarea>
+                  </label>
+                  <label class="field">
+                    <span>Pending Studies at Discharge (1 per line)</span>
+                    <textarea id="dc-pending" rows="2" placeholder="- Final sputum culture sensitivities"></textarea>
+                  </label>
+                  <label class="field">
+                    <span>Follow-Up Appointments &amp; Labs (1 per line)</span>
+                    <textarea id="dc-followup" rows="2" placeholder="- VA Primary Care in 7 days with repeat BMP"></textarea>
+                  </label>
+
+                  <div>
+                    <div class="field-label">Patient Red-Flag Warning Presets:</div>
+                    <div class="filter-pills" id="dc-flag-pills"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stack-col">
+                <div class="panel">
+                  <div class="panel-head">
+                    <h2>Provider-to-Provider Handoff Skeleton</h2>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-dc-copy-prov">
+                      Copy CPRS Plain-Text Block
+                    </button>
+                  </div>
+                  <pre class="cprs-output" id="dc-provider-output" aria-live="polite"></pre>
+                </div>
+
+                <div class="panel">
+                  <div class="panel-head">
+                    <h2>Patient Plain-Language Sheet (~6th Grade)</h2>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-dc-copy-pat">
+                      Copy Patient Instructions
+                    </button>
+                  </div>
+                  <pre class="cprs-output" id="dc-patient-output" aria-live="polite"></pre>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- JSON CUSTOMIZER MODAL (MODULE 4) -->
+    <div class="modal-backdrop" id="formulary-modal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="formulary-modal-title">
+        <div class="modal-head">
+          <h2 id="formulary-modal-title">Customize Local VA Formulary &amp; Order-Set JSON</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-modal-close">Close</button>
+        </div>
+        <p class="hint-line">
+          Edit CPRS menu paths, local VISN criteria, or add new entries. Stored only in your browser's <code>localStorage</code> (never store PHI here).
+        </p>
+        <div class="alert alert-critical mb-sm" id="formulary-json-error" hidden></div>
+        <label class="sr" for="formulary-json-editor">Formulary JSON Editor</label>
+        <textarea id="formulary-json-editor" class="code-input json-editor" spellcheck="false"></textarea>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-json-export">Download JSON</button>
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-json-cancel">Cancel</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-json-save">Save Changes</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRIVACY & SOURCE AUDIT MODAL -->
+    <div class="modal-backdrop" id="audit-modal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="audit-modal-title">
+        <div class="modal-head">
+          <h2 id="audit-modal-title">Privacy, Offline &amp; Source Audit</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-audit-close">Close</button>
+        </div>
+        <div class="audit-body">
+          <ul>
+            <li><strong>Zero Network Transmission:</strong> Enforced by <code>Content-Security-Policy: connect-src 'none'; form-action 'none';</code> and zero external scripts, fonts, or CDNs.</li>
+            <li><strong>No Clinical Text Persistence:</strong> Pasted notes, labs, meds, and extracted file contents live strictly in browser RAM and are wiped on tab close or via <em>Wipe All Session Data</em>.</li>
+            <li><strong>Public Source Inspection:</strong> Unminified plain HTML, CSS, and JS designed for transparent inspection in <code>machaalanimd.github.io/cprs</code>.</li>
+            <li><strong>VA Policy Reminder:</strong> Only process real patient data on VA-approved workstations / channels per your local VA ISO and Privacy Officer guidance.</li>
+          </ul>
+          <div class="sub-block">
+            <h3>Current <code>localStorage</code> Keys in This Origin</h3>
+            <pre class="cprs-output" id="audit-storage-dump"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </body>
+</html>
