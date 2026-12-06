@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {renderBlocks,blockText,escapeHtml,renderRuns} from '../folio/content.mjs';
 import {enumerationPlan,sliceRuns,textOf,cleanTitle,splitHeading,tableSizing,readingSections} from '../folio/reading.mjs';
 import {readingPlans} from '../folio/reading-plans.mjs';
-import {attributionMarkup} from '../folio/about.mjs';
+import {aboutMarkup} from '../folio/about.mjs';
 const read=async path=>JSON.parse(await readFile(new URL(path,import.meta.url),'utf8'));
 const cat=await read('../folio/catalog.json'),fixtures=await read('../tests/folio-reading-cases.json');
 const pages=cat.topics.flatMap(t=>t.pages),page=n=>pages.find(p=>p.pdfPage===n);
@@ -12,14 +12,12 @@ const tables=n=>[...walk(page(n).panels.flatMap(s=>s.blocks))].filter(b=>b.type=
 // Shapes independently reviewed against the printed grids, including their class bands.
 for(const [n,rows,cols] of [[79,11,2],[138,14,4],[139,6,5],[139,3,5],[139,2,4],[170,29,4],[172,27,3],[174,18,5],[177,6,5],[185,5,5],[189,10,5],[192,11,3],[194,11,5],[200,9,12],[202,15,11],[210,28,16],[210,8,10],[211,8,16],[211,8,10],[211,16,7],[213,14,5],[214,3,4],[222,7,4],[231,5,6],[236,2,6],[237,5,6],[261,11,7],[261,11,3],[267,5,6]])assert.ok(tables(n).some(b=>b.rows===rows&&b.cols===cols),`Reviewed PDF grid ${n}: ${rows}×${cols}`);
 assert.equal(fixtures.sourceSha256,cat.metadata.sourceSha256);
-const attribution=attributionMarkup(cat.metadata.attribution);
-assert.equal(cat.metadata.attribution.allPrintedNameForms.length,185);
-for(const name of fixtures.printedContributorNameForms)assert.ok(attribution.includes(escapeHtml(name)),`Credit retained: ${name}`);
-assert.match(attribution,/https:\/\/mghwhitebook.app\//);
-assert.equal(cat.metadata.attribution.contributorsByChapter.flatMap(c=>c.topics).length,211,'Includes credits to omitted material');
+const about=aboutMarkup();
+assert.match(about,/About Folio/);
+assert.doesNotMatch(about,/mgh|white\s*book|housestaff/i);
 const html=await readFile(new URL('../folio/index.html',import.meta.url),'utf8'),js=await readFile(new URL('../folio/folio.js',import.meta.url),'utf8');
-assert.equal((html.match(/id="attribution-open"/g)||[]).length,1);
-assert.ok(html.indexOf('id="attribution-open"')>html.indexOf('id="about-overview"'));
+assert.ok(!html.includes('id="attribution-open"'));
+assert.ok(!html.includes('mghwhitebook'));
 for(const boilerplate of ['SOURCE EDITION','SOURCE SECTION','source page${','Source notes','Source contributors','source-footer','source-details'])assert.ok(!js.includes(boilerplate)&&!html.includes(boilerplate),`No repeated ${boilerplate}`);
 const titleRuns=[{t:'ETIOLOGY '},{t:'(Lancet 2014;383:2152)',href:'https://example.org/paper'}];
 const h=splitHeading(titleRuns);assert.equal(cleanTitle(textOf(titleRuns)),'Etiology');assert.equal(h.references[0][0].href,'https://example.org/paper');
@@ -111,7 +109,7 @@ for(const local of [
  'diagram-0196-00.webp','order from Central Supply','SPEP panel” order',
  'upload rhythm strips into Epic','scan into Epic','On outpt Invitae genetic panel'
 ])assert.ok(!catalogText.includes(local),`No local ordering detail: ${local}`);
-for(const host of ['mgb.ellucid.com','hospitalpolicies.ellucid.com','ppd.partners.org','oi.mgh.harvard.edu','partnershealthcare.sharepoint.com']){
+for(const host of ['mgb.ellucid.com','hospitalpolicies.ellucid.com','ppd.partners.org','www.massgeneral.org','partnershealthcare.sharepoint.com']){
  assert.equal(renderRuns([{t:'Institutional label',href:`https://${host}/test`}]),'Institutional label');
 }
 assert.match(renderRuns([{t:'Journal',href:'https://pubmed.ncbi.nlm.nih.gov/32559294/'}]),/<a href=/);

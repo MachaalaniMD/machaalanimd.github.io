@@ -7,7 +7,7 @@ function publicReference(href){
  if(!href||!/^https?:\/\//i.test(href))return false;
  let host;
  try{host=new URL(href).hostname;}catch{return false;}
- return !/(?:^|\.)(?:ellucid\.com|partners\.org|partnershealthcare\.sharepoint\.com|mgh\.harvard\.edu|mgb\.org|mghwhitebook\.app)$/.test(host);
+ return !/(?:^|\.)(?:ellucid\.com|partners\.org|sharepoint\.com|massgeneral\.org)$/.test(host);
 }
 export function renderRuns(runs=[],context={}){return runs.map(r=>{let text=esc(r.t);if(r.u&&!r.href)text=`<span class="source-underline">${text}</span>`;if(r.cite)text=`<span class="cite">${text}</span>`;if(r.b)text=`<strong>${text}</strong>`;if(r.i)text=`<em>${text}</em>`;if(r.sup)text=`<sup>${text}</sup>`;else if(r.sub)text=`<sub>${text}</sub>`;const target=noteDomId(r.noteId,context),ref=noteDomId(r.noteRefId,context);if(target&&ref)text=`<a class="footnote-ref" href="#${esc(r.noteId)}" id="${esc(ref)}" data-note-target="${esc(target)}" aria-label="Footnote ${esc(r.t)}"><sup>${text}</sup></a>`;else if(publicReference(r.href))text=`<a href="${esc(r.href)}" target="_blank" rel="noreferrer">${text}</a>`;return text;}).join('');}
 function listRuns(runs){const text=textOf(runs);const m=text.match(/^\s*(?:[•▪◦●○]|o(?=\s)|[-–](?!\d)|(?:\d+|[a-z])[.)](?=\s))\s*/);return sliceRuns(runs,m?m[0].length:0,text.length);}

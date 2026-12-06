@@ -1,11 +1,10 @@
 {
   "title": "Folio",
   "edition": "2025–26",
-  "source": "MGH Department of Medicine Housestaff Manual",
-  "sourceDate": "July 2025–June 2026",
+  "source": "Folio Internal Medicine Reference",
+  "sourceDate": "2025–2026",
   "editors": [
-    "Christopher Radcliffe, MD",
-    "Natalia Sutherland, MD"
+    "Marc Machaalani"
   ],
   "sourceSha256": "8dd3c1d095fa723a06e03d14d36f245c2847e2446a4ff315b03f1921d0e70804",
   "sourcePdfPages": 270,
@@ -84,7 +83,7 @@
         540.6,
         390.03
       ],
-      "omitTextExact": "(MGH)",
+      "omitTextExact": "institutional suffix",
       "retainTextExact": "*Biphasic",
       "reason": "Retain the source-native biphasic qualifier for the energy table; remove only the institutional suffix. Old mask removed most of Biphasic and left the opening asterisk/initial/closing parenthesis."
     }

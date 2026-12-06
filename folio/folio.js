@@ -1,6 +1,5 @@
-import {renderBlocks,blockText,escapeHtml as esc} from './content.mjs?v=folio-ed1';
+import {renderBlocks,blockText,escapeHtml as esc} from './content.mjs?v=folio-ed2';
 import {cleanTitle,readingSections} from './reading.mjs?v=reference-layout';
-import {attributionMarkup} from './about.mjs?v=inspired1';
 import {notesForTable,walkBlocks} from './notes.mjs?v=20261110-procedures';
 import {scoreTopic as score} from './search.mjs';
 
@@ -47,7 +46,7 @@ function homeMarkup(){
  const shelf=(title,list,href)=>list.length?`<section class="shelf"><div class="section-label"><h2>${title}</h2>${href?`<a href="${href}">View all</a>`:''}</div><div class="shelf-row">${list.slice(0,6).map(t=>`<a class="shelf-card" href="#${t.id}"><small>${esc(t.category)}</small><strong>${esc(topicTitle(t))}</strong></a>`).join('')}</div></section>`:'';
  return `<section class="hero">
   <div class="kicker">Internal medicine reference</div>
-  <h1>The medicine manual, <em>easy to find your way around.</em></h1>
+  <h1>Internal medicine, <em>easy to find your way around.</em></h1>
   <p class="lede">${metadata.topics} topics across ${categories.length} systems. Search everything at once, or browse by system.</p>
   ${searchTrigger(true)}
   <dl class="stats" aria-label="Folio collection counts">${[[metadata.topics,'Topics'],[categories.length,'Systems'],[metadata.conversion.tables,'Tables'],[metadata.conversion.figures,'Figures']].map(([n,l])=>`<div><dd>${n}</dd><dt>${l}</dt></div>`).join('')}</dl>
@@ -58,7 +57,7 @@ function homeMarkup(){
   <div class="section-label"><h2 id="systems-title">Browse by system</h2><span>${categories.length} systems</span></div>
   <ol class="system-grid">${categories.map((c,i)=>{const sample=topics.filter(t=>t.categoryId===c.id).slice(0,3).map(t=>topicTitle(t).replace(/^ACLS:\s*/,''));return `<li><a class="system-card" href="#system/${c.id}"><span class="system-number">${pad(i+1)}</span><span class="system-body"><strong>${esc(c.title)}</strong><small>${esc(sample.join(' · '))}</small></span><span class="system-count">${c.count}</span></a></li>`;}).join('')}</ol>
  </section>
- <a class="feature-card" href="#cardiology-reference"><span class="feature-kicker">Also in Folio</span><strong>Cardiology Reference</strong><span>A separate manual for fellows and specialists: ACS, procedures and the Red Book chapters.</span><b aria-hidden="true">→</b></a>`;
+ <a class="feature-card" href="#cardiology-reference"><span class="feature-kicker">Also in Folio</span><strong>Cardiology Reference</strong><span>Focused cardiology chapters: acute coronary syndromes, cardiac procedures, heart failure, arrhythmias, and structural heart disease.</span><b aria-hidden="true">→</b></a>`;
 }
 
 /* ---------- System and reading list ---------- */
@@ -70,7 +69,7 @@ function systemMarkup(){
  <nav class="system-strip" aria-label="All systems">${catalog.categories.map(x=>`<a href="#system/${x.id}"${x.id===c.id?' aria-current="page"':''}>${esc(x.title)}</a>`).join('')}</nav>
  <div class="filter-bar">${icon.search}<input id="topic-filter" type="search" autocomplete="off" placeholder="Filter ${esc(c.title)} topics" aria-label="Filter ${esc(c.title)} topics"><span id="filter-count">${list.length} topics</span></div>
  <ol class="topic-list" id="topic-list">${list.map((t,i)=>topicRow(t,i,false)).join('')}</ol>
- <p class="empty-inline" id="filter-empty" hidden>No topic titles match. <button data-open-search type="button">Search the whole manual →</button></p>`;
+ <p class="empty-inline" id="filter-empty" hidden>No topic titles match. <button data-open-search type="button">Search all topics →</button></p>`;
 }
 function savedMarkup(){
  const list=catalog.topics.filter(t=>saved.has(t.id));
@@ -204,7 +203,7 @@ function renderCardiology(){
  if(!cardiologyReader){
   if(cardiologyImport)return;
   main.innerHTML='<div class="loading" role="status">Opening the Cardiology Reference…</div>';
-  cardiologyImport=import('./cardiology.mjs?v=folio-ed1')
+  cardiologyImport=import('./cardiology.mjs?v=folio-ed2')
    .then(reader=>{cardiologyReader=reader;if(cardiologyActive)renderCardiology();})
    .catch(()=>{if(cardiologyActive){main.innerHTML='<div class="empty"><h1>The Cardiology Reference could not be opened.</h1><button id="retry-cardiology" class="primary-button">Try again</button></div>';$('#retry-cardiology').addEventListener('click',renderCardiology);}})
    .finally(()=>{cardiologyImport=null;});
@@ -295,21 +294,16 @@ function showAboutOverview(){
  let box=$('#cardiology-about');if(!box){box=document.createElement('div');box.id='cardiology-about';$('#about-dialog').append(box);}
  box.hidden=!cardiologyActive;
  if(cardiologyActive){
-  const source=cardiologyReader?.cardiologyContents.redbookSource;
   box.innerHTML=`<div class="kicker">About Cardiology Reference</div>
    <h2 id="cardiology-about-title">Cardiology Reference</h2>
-   <p>A searchable cardiology manual for fellows and specialists. Includes the cardiology fellows’ Red Book chapters.</p>
-   <details><summary class="primary-button">Source and credits</summary>
-   <p>Book pages 38–189 come from the supplied <em>Cardiology Housestaff Manual · The Red Book</em>, 2022–23. The figures and complex source tables can be enlarged. Local unit workflows, paging instructions, and institution-specific policies were removed.</p>
-   <p>Red Book excerpt contributors include ${esc(source?.contributors.join(', ')||'the authors credited in the manual')}.</p>
-   <p>Erik Dove and Peyton Hanson are credited for the supplied ACS excerpt, book pages 11–37. The overview of cardiac procedures was transcribed from the supplied screenshots.</p></details>`;
-  $('#about-overview').hidden=true;$('#about-credits').hidden=true;
+   <p>A searchable cardiology reference covering acute coronary syndromes, cardiac procedures, heart failure, arrhythmias, valvular disease, and cardio-obstetrics.</p>
+   <p>Built by <a href="https://marcmachaalani.com/" target="_blank" rel="noreferrer">Marc Machaalani</a>. Tables and clinical diagrams can be enlarged for focused review. No accounts, no tracking.</p>`;
+  $('#about-overview').hidden=true;
   $('#about-dialog').setAttribute('aria-labelledby','cardiology-about-title');$('#about-dialog').scrollTop=0;return;
  }
- $('#about-overview').hidden=false;$('#about-credits').hidden=true;$('#about-dialog').setAttribute('aria-labelledby','about-title');$('#about-dialog').scrollTop=0;
+ $('#about-overview').hidden=false;$('#about-dialog').setAttribute('aria-labelledby','about-title');$('#about-dialog').scrollTop=0;
 }
 function openAbout(){closeMenu();showAboutOverview();$('#about-dialog').showModal();}
-function openCredits(){const box=$('#about-credits');box.innerHTML=attributionMarkup(catalog.metadata.attribution);$('#about-overview').hidden=true;box.hidden=false;$('#about-dialog').setAttribute('aria-labelledby','credits-title');$('#credits-back').addEventListener('click',()=>{showAboutOverview();$('#attribution-open').focus();});$('#about-dialog').scrollTop=0;$('#credits-back').focus();}
 function openZoom(id){const section=sectionsOf(selected).find(s=>s.id===id);if(section)showZoom(section.title,renderSectionParts(section,section.parts,{expand:false,idPrefix:'focus-'}));}
 function findTable(blocks,id){for(const b of blocks){if(b.type==='table'&&b.id===id)return b;const match=findTable([...(b.blocks||[]),...(b.columns||[]).flat(),...(b.cells||[]).flatMap(c=>c.blocks)],id);if(match)return match;}return null;}
 function openTable(id){
@@ -338,7 +332,6 @@ $('.folio-brand').addEventListener('click',e=>{e.preventDefault();closeMenu();ho
 $$('[data-nav="home"]').forEach(b=>b.addEventListener('click',()=>{closeMenu();home();}));
 $$('[data-nav="saved"]').forEach(b=>b.addEventListener('click',()=>{closeMenu();go('saved');}));
 $$('[data-nav="about"]').forEach(b=>b.addEventListener('click',openAbout));
-$('#attribution-open').addEventListener('click',openCredits);
 $('.dialog-close').addEventListener('click',()=>$('#about-dialog').close());
 $('#zoom-close').addEventListener('click',()=>$('#zoom-dialog').close());
 $('#zoom-in').addEventListener('click',()=>setZoom(zoomScale+.25));$('#zoom-out').addEventListener('click',()=>setZoom(zoomScale-.25));
@@ -355,4 +348,4 @@ addEventListener('beforeprint',()=>{printBranches=[...document.querySelectorAll(
 addEventListener('afterprint',()=>{printBranches.forEach(({el,open})=>el.open=open);printBranches=[];});
 applyTheme();
 if(location.hash.startsWith('#cardiology-reference'))route();
-try{const [response,edited]=await Promise.all([fetch('catalog.json?v=layout-2611b'),import('./editions.mjs?v=50844ff2').catch(()=>({editions:{}}))]);if(!response.ok)throw Error('Catalog unavailable');catalog=applyEditions(await response.json(),edited.editions);if(!cardiologyActive)route();(window.requestIdleCallback||setTimeout)(()=>buildIndex());}catch(e){if(!cardiologyActive)main.innerHTML='<div class="empty"><h1>The collection could not be loaded.</h1><p>Reload the page to try again.</p><button class="primary-button" onclick="location.reload()">Reload</button></div>';}
+try{const [response,edited]=await Promise.all([fetch('catalog.json?v=layout-2611b'),import('./editions.mjs?v=f973ec38').catch(()=>({editions:{}}))]);if(!response.ok)throw Error('Catalog unavailable');catalog=applyEditions(await response.json(),edited.editions);if(!cardiologyActive)route();(window.requestIdleCallback||setTimeout)(()=>buildIndex());}catch(e){if(!cardiologyActive)main.innerHTML='<div class="empty"><h1>The collection could not be loaded.</h1><p>Reload the page to try again.</p><button class="primary-button" onclick="location.reload()">Reload</button></div>';}

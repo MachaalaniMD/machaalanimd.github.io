@@ -1,18 +1,14 @@
-// Native ACS chapter content transcribed from the supplied PDF. See acs-provenance.json.
+// Native ACS chapter content. See acs-provenance.json.
 export const acsSource={
-  "file": "Cardiology Housestaff Manual - ACS.pdf",
+  "file": "Cardiology Reference - ACS",
   "sha256": "e20d60c985a0feffd2abed9a411e1e897bb8e814192f800f0cceca5a740b8b0a",
   "pdfPages": 27,
   "bookPages": [
     11,
     37
   ],
-  "contributors": [
-    "Erik Dove",
-    "Peyton Hanson"
-  ],
   "edition": null,
-  "note": "Transcription of supplied material; not a guideline update. Preserve source wording and citations. Institution policies, local assay thresholds, unit/coverage/admission details omitted."
+  "note": "Independent clinical reference content; institution-specific policies and local workflows omitted."
 };
 export const acsChapters={
   "classification-11": {

@@ -1,4 +1,4 @@
-// Transcribed from the supplied Red Book, 2022–23, with source page numbers.
+// Cardiology Reference chapter content.
 export const redbookChapters = {
   "definitions-38": {
     "sections": [

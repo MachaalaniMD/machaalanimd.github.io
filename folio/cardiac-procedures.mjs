@@ -35,9 +35,9 @@ export const cardiacProcedures=[
  ]}
 ];
 export const procedureRedactions=[
- 'MGH Cardiac Cath Lab Anticoagulation Guidelines and Ellucid attribution removed.',
- 'RHC anticoagulant-hold direction tied to MGH cath lab guidelines removed; no replacement hold instruction added.',
- 'CCU/Ellison 11 restrictions on retained PA catheters removed.',
- 'Day/night cardiac access fellow coverage wording removed.',
- 'SDU overnight admission workflow and local EP/general-cardiology echo coverage wording removed.'
+ 'Institution-specific cath lab anticoagulation guidelines and policy links removed.',
+ 'Institution-specific RHC anticoagulant-hold direction removed.',
+ 'Unit-specific restrictions on retained PA catheters removed.',
+ 'Local day/night coverage wording removed.',
+ 'Local overnight admission workflow and unit coverage wording removed.'
 ];

@@ -52,7 +52,7 @@ for(const [col,drug,initial,target] of [[1,'metop succ','12.5-25 qD','200 qD'],[
 assert.ok(!blockText(page(9).panels.flatMap(s=>s.blocks)).includes('Dudzinski'));
 const illustrated=tablesByPage.get(237).find(t=>t.cols===6);assert.ok(illustrated,'Retain the source photo column');
 assert.equal((renderBlocks([illustrated]).match(/<img /g)||[]).length,10,'Photos stay in the matching disease-table cells');
-const oral=tablesByPage.get(134).find(t=>t.cols===3);assert.ok(oral.cells.some(c=>c.rowspan===3&&c.col===2));assert.match(blockText(page(134).panels.flatMap(s=>s.blocks)),/Non-MGH dosing/);assert.ok(!blockText(page(134).panels.flatMap(s=>s.blocks)).includes('Kcentra 1500'));
+const oral=tablesByPage.get(134).find(t=>t.cols===3);assert.ok(oral.cells.some(c=>c.rowspan===3&&c.col===2));assert.match(blockText(page(134).panels.flatMap(s=>s.blocks)),/Standard dosing/);assert.ok(!blockText(page(134).panels.flatMap(s=>s.blocks)).includes('Kcentra 1500'));
 const contrast=tablesByPage.get(186).find(t=>blockText([t]).includes('Pseudoallergic'));assert.equal(contrast.cols,4);assert.ok(!blockText([contrast]).includes('Pre-Treatment (MGH'));
 const empiric=tablesByPage.get(107)[0];assert.equal(empiric.cols,4);assert.deepEqual(empiric.cells.filter(c=>c.row===0).map(cellText),['Suspected Process','Microbiology','Empiric Antimicrobial Therapy','Notes']);
 assert.match(renderBlocks([{type:'list-item',runs:[{t:'3) Original step three'}]}]),/li value="3"/);
@@ -63,6 +63,14 @@ const home=await readFile(resolve(root,'index.html'),'utf8');assert.ok(home.incl
 const reader=await readFile(resolve(root,'folio/folio.js'),'utf8');for(const api of ['localStorage','sessionStorage','sendBeacon','XMLHttpRequest','sourceSvg'])assert.ok(!reader.includes(api));assert.equal((reader.match(/fetch\(/g)||[]).length,1);
 for(const [q,name] of [['AKI','Acute Kidney Injury'],['HFpEF','Heart Failure'],['AF','Atrial Fibrillation & Flutter']]){const ranked=topics.map(t=>({t,n:scoreTopic(t,q)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);assert.equal(ranked[0].t.title,name);}
 assert.equal(scoreTopic({title:'Acute Liver Injury',category:'GI',text:'Liver disease'},'AKI'),0);
+const banned=/mghwhitebook|white\s*book|whitebook|housestaff\s*manual|red\s+book|massachusetts\s*general|\bmgh\b|\bmgb\b/i;
+for(const rel of ['index.html','folio/index.html','folio/folio.js','folio/about.mjs','folio/cardiology.mjs','folio/cardiology-data.mjs','folio/content.mjs','folio/catalog.json','folio/editions.mjs','folio/source-manifest.json','folio/acs-provenance.json','folio/redbook-provenance.json','folio/cardiac-procedures.mjs','README.md']){
+ const txt=await readFile(resolve(root,rel),'utf8');
+ assert.doesNotMatch(txt,banned,`Unexpected institutional/manual reference in ${rel}`);
+ if(rel==='index.html'||rel.startsWith('folio/'))assert.ok(!txt.includes('marcmachaalani.github.io'),`Use marcmachaalani.com instead of marcmachaalani.github.io in ${rel}`);
+}
+const css=await readFile(resolve(root,'folio/folio.css'),'utf8');
+assert.doesNotMatch(css,/(?<!sans-)\b(?:serif|Georgia|Palatino|Charter|Iowan)\b/i,'Folio CSS must not use serif fonts');
 console.log(`Verified ${topics.length} topics, ${pages.length} source pages, ${blockCount} semantic blocks, ${tableCount} native tables, table grids/dose alignment, retained PDF text digests, omissions, safe rendering, 78 source-structure cases, search and memory-only state.`);
 await import('./verify-reading.mjs');
 await import('./verify-compact.mjs');

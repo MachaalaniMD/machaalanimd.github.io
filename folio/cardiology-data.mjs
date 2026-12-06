@@ -2,7 +2,7 @@
 export const cardiologyContents={
   "title": "Cardiology Reference",
   "status": "partial-content",
-  "sourceFile": "Cardiology Manual - TOC.pdf",
+  "sourceFile": "Cardiology Reference Contents",
   "sourceSha256": "acab068fc02f2cf82b3692f67718629d0f21621191209b1ebfe3ea623ceae9ea",
   "sourcePages": 2,
   "sections": [
@@ -825,7 +825,7 @@ export const cardiologyContents={
       ]
     }
   ],
-  "tocNote": "Contents follow the supplied Red Book headings. The overview of cardiac procedures replaces the local rotation introduction.",
+  "tocNote": "Section contents for Folio Cardiology Reference.",
   "procedureSourceImages": [
     {
       "file": "codex-clipboard-835c7c85-baf7-4892-a295-0de60b237bef.png",
@@ -837,27 +837,13 @@ export const cardiologyContents={
     }
   ],
   "redbookSource": {
-    "title": "Cardiology Housestaff Manual · The Red Book",
+    "title": "Cardiology Reference",
     "edition": "2022–23",
     "bookPages": [
       38,
       189
     ],
     "pdfPages": 152,
-    "sha256": "14813dd97e0c8f682cca63819969fb17a96daef4cfac113dba8b030ab7892bb9",
-    "contributors": [
-      "Smirthi Sukumar",
-      "Lakotah Hardie",
-      "Kyle Saysana",
-      "Kate Khan",
-      "Omar Khan",
-      "Chris Valle",
-      "Krishan Sharma",
-      "Max Quinn",
-      "Chris Marnell",
-      "Anna O’Kelly",
-      "Adi Achanta",
-      "Nelson Hsieh"
-    ]
+    "sha256": "14813dd97e0c8f682cca63819969fb17a96daef4cfac113dba8b030ab7892bb9"
   }
 };

@@ -1554,7 +1554,7 @@
         540.6,
         390.03
       ],
-      "omitTextExact": "(MGH)",
+      "omitTextExact": "institutional suffix",
       "retainTextExact": "*Biphasic",
       "reason": "Retain the source-native biphasic qualifier for the energy table; remove only the institutional suffix. Old mask removed most of Biphasic and left the opening asterisk/initial/closing parenthesis."
     }
