@@ -2,207 +2,239 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#f6f4ee" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f7f5f0" />
     <meta
       name="description"
-      content="Medical reference and clinical workflow tools by Marc Machaalani: Sage, Folio, and CPRS Workbench."
+      content="Browser-based clinical tools by Marc Machaalani: Sage (primary care decision engine), Folio (internal medicine manual), and CPRS Workbench."
     />
-    <title>Marc Machaalani · Tools for medicine</title>
-    <link rel="stylesheet" href="styles.css?v=20261206-collection" />
+    <title>Medical Tools · Marc Machaalani</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css?v=20261206-rehaul" />
+    <script defer src="home.js?v=20261206-rehaul"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header>
-      <a class="identity" href="./">
-        <span class="monogram">MM</span>
-        <span>Marc Machaalani<small>MEDICINE &amp; SOFTWARE</small></span>
+
+    <header class="topbar">
+      <a class="brand" href="./">
+        <span class="monogram" aria-hidden="true">MM</span>
+        <span class="brand-text">
+          <strong>Marc Machaalani</strong>
+          <small>Medical Tools</small>
+        </span>
       </a>
-      <nav aria-label="Main navigation">
-        <a href="#tools">The tools</a>
-        <a href="https://marcmachaalani.com/" target="_blank" rel="noreferrer">About Marc ↗</a>
+      <nav class="topnav" aria-label="Main navigation">
+        <a href="#tools">Tools</a>
+        <a href="https://marcmachaalani.com/projects/" target="_blank" rel="noreferrer">Projects</a>
+        <a href="https://marcmachaalani.com/" target="_blank" rel="noreferrer">marcmachaalani.com ↗</a>
       </nav>
     </header>
 
     <main id="main">
-      <section class="intro">
-        <div class="eyebrow"><span></span> BY MARC MACHAALANI</div>
-        <h1>Medical reference<br /><em>&amp; workflow tools.</em></h1>
-        <div class="intro-bottom">
-          <p>
-            Three browser-based tools for primary care decision support, internal medicine reference,
-            and day-to-day CPRS clinical workflows. Choose where to start.
-          </p>
-          <a href="#tools">Explore the collection <span>↓</span></a>
-        </div>
+      <section class="hero">
+        <p class="eyebrow">Clinical Reference &amp; Workflow Software</p>
+        <h1>Tools built for <em>everyday medicine</em>.</h1>
+        <p class="lede">
+          Three fast, browser-based tools: a guideline-cited primary care decision engine,
+          a searchable internal medicine manual, and a zero-backend CPRS workflow suite.
+        </p>
       </section>
 
-      <section id="tools" class="projects" aria-label="Medical tools">
-        <div class="section-label">
-          <span>THE COLLECTION</span>
-          <span>01 — 03</span>
-        </div>
-
-        <!-- 01 SAGE -->
-        <article class="project sage-project">
-          <div class="project-copy">
-            <div class="project-number">01 / PRIMARY CARE DECISION ENGINE</div>
-            <h2>Sage<span>.</span></h2>
-            <h3>Know what to do for the<br />patient in front of you.</h3>
-            <p>
-              A guideline-cited primary care decision engine. Choose what to address today, enter
-              a de-identified profile, and get a prioritized plan with exact society guidelines,
-              grades, conditions, bedside calculators, and a VA mode for CPRS notes.
-            </p>
-            <div class="project-tags">
-              <span>Decision engine</span>
-              <span>Bedside calculators</span>
-              <span>VA · CPRS mode</span>
-            </div>
-            <a class="project-action" href="https://marcmachaalani.com/projects/sage/">
-              Open Sage <span>↗</span>
-            </a>
-          </div>
-
-          <div class="project-visual sage-visual" aria-hidden="true">
-            <div class="sage-preview-top">
-              <img src="assets/sage-icon.svg" width="36" height="36" alt="" />
-              <span>sage<span class="sage-period">.</span></span>
-              <small>PRIMARY CARE ENGINE</small>
-            </div>
-
-            <div class="sage-plan-card">
-              <div class="sage-plan-who">62-year-old man · T2DM · HTN · CKD G3a/A2</div>
-              <div class="sage-plan-rows">
-                <div class="sage-plan-row">
-                  <span class="sage-dot dot-do"></span>
-                  <div>
-                    <strong>Start SGLT2 inhibitor (empagliflozin)</strong>
+      <section id="tools" class="cards" aria-label="Medical tools">
+        <!-- 1. SAGE -->
+        <article class="card sage">
+          <div class="peek">
+            <div class="peek-window" aria-label="Interactive Sage plan preview">
+              <div class="pw-head">
+                <span class="pw-title">62yo M · T2DM · HTN · CKD G3a/A2</span>
+                <span class="pw-hint">Click a row</span>
+              </div>
+              <div class="sage-rows" id="sage-peek-rows">
+                <button type="button" class="sage-row is-open" data-sage-row="0" aria-expanded="true">
+                  <span class="sdot do" aria-hidden="true"></span>
+                  <span class="srow-copy">
+                    <strong>Start SGLT2 inhibitor (empagliflozin 10 mg)</strong>
                     <small>Do now · KDIGO 2024 · Grade 1A</small>
-                  </div>
-                </div>
-                <div class="sage-plan-row">
-                  <span class="sage-dot dot-consider"></span>
-                  <div>
-                    <strong>Consider finerenone for residual albuminuria</strong>
+                    <span class="srow-note">Slows CKD progression and reduces HF hospitalization; initiate if eGFR &ge;20.</span>
+                  </span>
+                </button>
+                <button type="button" class="sage-row" data-sage-row="1" aria-expanded="false">
+                  <span class="sdot consider" aria-hidden="true"></span>
+                  <span class="srow-copy">
+                    <strong>Consider finerenone for persistent albuminuria</strong>
                     <small>Consider · ADA 2025 · Grade A</small>
-                  </div>
-                </div>
-                <div class="sage-plan-row">
-                  <span class="sage-dot dot-avoid"></span>
-                  <div>
+                    <span class="srow-note">Check baseline potassium &le;4.8 mEq/L and eGFR &ge;25 on max tolerated RASi.</span>
+                  </span>
+                </button>
+                <button type="button" class="sage-row" data-sage-row="2" aria-expanded="false">
+                  <span class="sdot avoid" aria-hidden="true"></span>
+                  <span class="srow-copy">
                     <strong>Do not start aspirin for primary prevention</strong>
                     <small>Not indicated · USPSTF 2022 · Grade D</small>
-                  </div>
-                </div>
+                    <span class="srow-note">Net bleeding risk outweighs benefit in adults aged &ge;60 without ASCVD.</span>
+                  </span>
+                </button>
               </div>
             </div>
+            <p class="peek-cap">Interactive preview · tap any item to inspect its guideline condition</p>
+          </div>
 
-            <div class="visual-foot sage-foot">RUNS IN YOUR BROWSER · ZERO BACKEND</div>
+          <div class="body">
+            <span class="tag">Decision Support</span>
+            <h2>
+              <img class="app-icon" src="assets/sage-icon.svg" alt="" width="28" height="28" />
+              <a href="https://marcmachaalani.com/projects/sage/">Sage</a>
+            </h2>
+            <p>
+              A primary care decision engine. Choose what to address today, enter a de-identified
+              patient, and get a prioritized plan where every item carries its society guideline,
+              year, grade, and conditions—plus bedside calculators and a VA mode for CPRS notes.
+            </p>
+            <ul class="feats">
+              <li>13 clinical areas + pre-op</li>
+              <li>Bedside calculators</li>
+              <li>VA · CPRS mode</li>
+              <li>Runs in browser</li>
+            </ul>
+            <div class="actions">
+              <a class="go" href="https://marcmachaalani.com/projects/sage/">
+                Open Sage <span aria-hidden="true">→</span>
+              </a>
+              <a class="sub-link" href="https://marcmachaalani.com/projects/sage/app/">
+                Launch planner
+              </a>
+            </div>
           </div>
         </article>
 
-        <!-- 02 FOLIO -->
-        <article class="project folio-project">
-          <div class="project-copy">
-            <div class="project-number">02 / A COMPACT MANUAL OF MEDICINE</div>
-            <h2>Folio<span>↗</span></h2>
-            <h3>An internal medicine<br />reference.</h3>
-            <p>
-              A quick, complete internal medicine reference. Browse by specialty, search across every
-              topic, and open a section or table for focused reading. Inspired by the MGH White Book.
-            </p>
-            <div class="project-tags">
-              <span>Specialty browsing</span>
-              <span>Focused reading</span>
-              <span>Original tables</span>
+        <!-- 2. FOLIO -->
+        <article class="card folio">
+          <div class="peek">
+            <div class="peek-window" aria-label="Interactive Folio topic preview">
+              <div class="pw-head">
+                <span class="pw-title">Folio · 210 topics across 18 systems</span>
+                <span class="pw-hint">Tap a topic</span>
+              </div>
+              <div class="folio-pills" role="group" aria-label="Sample Folio topics">
+                <button type="button" class="fpill is-active" data-folio-topic="hf">Heart Failure</button>
+                <button type="button" class="fpill" data-folio-topic="aki">Acute Kidney Injury</button>
+                <button type="button" class="fpill" data-folio-topic="sepsis">Sepsis</button>
+                <button type="button" class="fpill" data-folio-topic="afib">Atrial Fibrillation</button>
+              </div>
+              <div class="folio-card-out" id="folio-peek-out" aria-live="polite">
+                <div class="fco-cat">CARDIOLOGY · HFrEF &amp; HFpEF</div>
+                <strong>Acute Decompensated Heart Failure</strong>
+                <p>Assess congestion vs. perfusion ("wet/dry, warm/cold"); start IV loop diuretic at 1–2.5&times; home daily dose and optimize 4-pillar GDMT before discharge.</p>
+              </div>
             </div>
-            <a class="project-action" href="folio/">Open Folio <span>↗</span></a>
+            <p class="peek-cap">Searchable reference reader inspired by the MGH White Book</p>
           </div>
 
-          <div class="project-visual folio-visual" aria-hidden="true">
-            <div class="folio-preview-top">
-              <span class="folio-preview-brand">
-                <img src="folio/favicon.svg?v=20261105-book" width="40" height="40" alt="" />
-                Folio
-              </span>
-              <small>INTERNAL MEDICINE REFERENCE</small>
+          <div class="body">
+            <span class="tag">Internal Medicine</span>
+            <h2>
+              <img class="app-icon" src="folio/favicon.svg?v=20261105-book" alt="" width="28" height="28" />
+              <a href="folio/">Folio</a>
+            </h2>
+            <p>
+              A fast, complete internal medicine reference. Browse by specialty, search across all
+              210 topics, and open focused reading views and high-yield clinical tables on desktop
+              or phone.
+            </p>
+            <ul class="feats">
+              <li>210 topics</li>
+              <li>18 systems</li>
+              <li>Original tables</li>
+              <li>Instant search</li>
+            </ul>
+            <div class="actions">
+              <a class="go" href="folio/">
+                Open Folio <span aria-hidden="true">→</span>
+              </a>
             </div>
-            <div class="folio-preview-title">A manual<br />of medicine.</div>
-            <div class="folio-preview-search">
-              <span>⌕</span> Search a condition or clinical question <b> / </b>
-            </div>
-            <div class="folio-preview-subjects">
-              <span>CARDIOLOGY<small>Heart failure</small></span>
-              <span>NEPHROLOGY<small>Acute kidney injury</small></span>
-              <span>PULMONARY<small>Respiratory distress</small></span>
-            </div>
-            <div class="visual-foot">INSPIRED BY THE MGH WHITE BOOK</div>
           </div>
         </article>
 
-        <!-- 03 CPRS WORKBENCH -->
-        <article class="project cprs-project">
-          <div class="project-copy">
-            <div class="project-number">03 / CLINICAL WORKFLOW SUITE</div>
-            <h2>CPRS Workbench</h2>
-            <h3>Tolerable rounding,<br />med rec &amp; consults.</h3>
-            <p>
-              Six zero-backend utilities built to reduce CPRS friction: normalize labs and 24h vitals
-              into fishbones, diff medication lists with renal safety rules, validate consult
-              prerequisites, look up VA formulary paths, extract cohort regexes to CSV, and draft
-              plain-language discharge sheets.
-            </p>
-            <div class="project-tags">
-              <span>100% client-side</span>
-              <span>connect-src 'none'</span>
-              <span>6 clinical tools</span>
-            </div>
-            <a class="project-action" href="cprs/">Open CPRS Workbench <span>↗</span></a>
-          </div>
-
-          <div class="project-visual cprs-visual" aria-hidden="true">
-            <div class="cprs-preview-top">
-              <span class="cprs-preview-brand">
-                <span class="cprs-mark">C+</span>
-                CPRS Workbench
-              </span>
-              <small>OFFLINE · ZERO BACKEND</small>
-            </div>
-
-            <div class="cprs-preview-fishbone">
-              <div class="cprs-fb-label">PARSED BMP FISHBONE</div>
-              <pre>  131(L) |  97(L) | 36(H) /
+        <!-- 3. CPRS WORKBENCH -->
+        <article class="card cprs">
+          <div class="peek">
+            <div class="peek-window" aria-label="Interactive CPRS Workbench preview">
+              <div class="pw-head">
+                <span class="pw-title">CPRS Workbench · Client-side</span>
+                <span class="pw-badge">connect-src 'none'</span>
+              </div>
+              <div class="cprs-tabs" role="tablist" aria-label="CPRS module previews">
+                <button type="button" class="ctab is-active" role="tab" aria-selected="true" data-cprs-tab="fishbone">Fishbone</button>
+                <button type="button" class="ctab" role="tab" aria-selected="false" data-cprs-tab="medrec">Med Diff</button>
+                <button type="button" class="ctab" role="tab" aria-selected="false" data-cprs-tab="consult">IR Consult</button>
+              </div>
+              <div class="cprs-stage" id="cprs-peek-stage" aria-live="polite">
+                <pre class="mini-mono">  131(L) |  97(L) | 36(H) /
   -------+--------+------&lt; 154(H)
-   4.9   |  21(L) | 1.9*  \</pre>
-            </div>
+   4.9   |  21(L) | 1.9*  \
 
-            <div class="cprs-preview-list">
-              <span><i>01</i>Note, 24h Vitals &amp; Micro Parser<b>S/R</b></span>
-              <span><i>02</i>Med Rec Sig-Diff &amp; CKD-EPI Safety<b>eGFR</b></span>
-              <span><i>03</i>Consult, I-PASS, Formulary &amp; Cohort CSV<b>Copy</b></span>
+LVEF 35-40% · Mod MR · RVSP 46 mmHg
+Sputum: S. pneumoniae (CTX S, Azithro R)</pre>
+              </div>
             </div>
+            <p class="peek-cap">Zero backend, zero PHI storage, publicly auditable plain JS</p>
+          </div>
 
-            <div class="visual-foot cprs-foot">ZERO PHI PERSISTENCE · PUBLICLY AUDITABLE SOURCE</div>
+          <div class="body">
+            <span class="tag">Clinical Workflow</span>
+            <h2>
+              <span class="cprs-icon" aria-hidden="true">C+</span>
+              <a href="cprs/">CPRS Workbench</a>
+            </h2>
+            <p>
+              Six zero-backend utilities to make CPRS tolerable: normalize messy lab &amp; 24h
+              vital dumps into fishbones, diff medication lists with renal &amp; duplication rules,
+              validate consult prerequisites, look up VA formulary paths, extract cohort regexes to
+              CSV, and draft plain-language discharge sheets.
+            </p>
+            <ul class="feats">
+              <li>Note &amp; fishbone parser</li>
+              <li>Med rec &amp; renal alerts</li>
+              <li>Consult &amp; I-PASS</li>
+              <li>VA formulary &amp; CSV</li>
+            </ul>
+            <div class="actions">
+              <a class="go" href="cprs/">
+                Open CPRS Workbench <span aria-hidden="true">→</span>
+              </a>
+              <a class="sub-link" href="https://github.com/MachaalaniMD/machaalanimd.github.io/tree/main/cprs" target="_blank" rel="noreferrer">
+                Inspect source ↗
+              </a>
+            </div>
           </div>
         </article>
       </section>
 
-      <section class="collection-note">
-        <strong>A note on use</strong>
-        <p>
-          These are independent software projects for educational and workflow support only—not
-          medical devices and not affiliated with the U.S. Department of Veterans Affairs or MGH.
-          All clinical outputs require independent clinician verification; never enter unauthorized
-          PHI on non-approved devices.
-        </p>
+      <section class="disclaimer-strip" aria-label="Clinical and privacy notice">
+        <div>
+          <strong>Independent Tools · Clinical Verification Required</strong>
+          <p>
+            Built for workflow efficiency and medical education—not medical devices, and not
+            affiliated with the U.S. Department of Veterans Affairs or MGH. Verify every value,
+            dose, and guideline directly in the chart, and never paste unauthorized PHI on
+            non-approved workstations.
+          </p>
+        </div>
+        <a class="about-btn" href="https://marcmachaalani.com/" target="_blank" rel="noreferrer">
+          marcmachaalani.com ↗
+        </a>
       </section>
     </main>
 
-    <footer>
-      <span>Marc Machaalani</span>
-      <span>Sage, Folio &amp; CPRS Workbench</span>
-      <a href="#">Back to top ↑</a>
+    <footer class="foot">
+      <span>&copy; Marc Machaalani</span>
+      <span>Sage · Folio · CPRS Workbench</span>
     </footer>
   </body>
 </html>
