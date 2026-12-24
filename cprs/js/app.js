@@ -1,6 +1,7 @@
 /* CPRS Workbench — UI Controller & In-Memory Session Coordinator
  * Strictly client-side. Clinical data stays exclusively in RAM.
- * Only non-PHI theme and optional custom formulary config touch localStorage.
+ * Only non-PHI settings touch localStorage: theme, custom formulary, ticked setup
+ * items, and templates the user chooses to save.
  */
 (function () {
   "use strict";
@@ -15,7 +16,23 @@
   var Extractor = CPRS.Extractor;
   var Discharge = CPRS.Discharge;
 
+  var Cleaner = CPRS.Cleaner;
+  var Templates = CPRS.Templates;
+  var Guide = CPRS.Guide;
+
   var MODULES = {
+    setup: {
+      title: "Set up CPRS once",
+      sub: "Settings that make every shift easier, plus a searchable list of shortcuts and menu paths.",
+    },
+    templates: {
+      title: "Note templates",
+      sub: "Pick templates, download one file, and import it into CPRS. After that they work without this site.",
+    },
+    cleaner: {
+      title: "Paste cleaner",
+      sub: "Rewrites the characters CPRS turns into question marks and wraps lines to fit.",
+    },
     parser: {
       title: "Smart Note & Scut-Sheet Parser",
       sub: "Normalize CPRS vitals, tabular labs, fishbones, imaging, and microbiology in one pass.",
@@ -43,7 +60,12 @@
   };
 
   var sessionState = {
-    activeModule: "parser",
+    activeModule: "setup",
+    setupDone: [],
+    tplPrefs: { objects: Templates.defaultObjects(), custom: [] },
+    tplSelected: ["progress", "hp", "event", "dcsumm", "exam", "daily"],
+    tplPreview: "progress",
+    tplEditing: null,
     lastParsed: null,
     medRecFilter: "ALL",
     lastMedRec: null,
@@ -77,8 +99,20 @@
     }, 2200);
   }
 
-  function copyText(text, btn) {
-    var content = String(text || "").trim();
+  function downloadFile(name, text, type) {
+    var blob = new Blob([text], { type: type });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(function () {
+      URL.revokeObjectURL(a.href);
+    }, 1000);
+  }
+
+  function copyText(text, btn, doneMsg) {
+    // Everything copied here is headed for CPRS, which only keeps plain ASCII.
+    var content = Cleaner.toAscii(String(text || "").trim()).text;
     if (!content) {
       showToast("Nothing to copy yet.");
       return;
@@ -92,7 +126,7 @@
           btn.textContent = origLabel;
         }, 1500);
       }
-      showToast("Copied CPRS plain-text block.");
+      showToast(doneMsg || "Copied CPRS plain-text block.");
     }
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -182,6 +216,280 @@
     $("topbar-title").textContent = MODULES[modId].title;
     $("topbar-sub").textContent = MODULES[modId].sub;
     setDrawerOpen(false);
+    // Lets each tool be bookmarked: /cprs/#templates
+    try {
+      history.replaceState(null, "", "#" + modId);
+    } catch (_e) {}
+  }
+
+  // ---------------- SET UP CPRS ----------------
+  function renderSetup() {
+    var done = sessionState.setupDone;
+    $("setup-list").innerHTML = Guide.SETUP.map(function (s, idx) {
+      var isDone = done.indexOf(s.id) !== -1;
+      return (
+        '<div class="setup-item' + (isDone ? " is-done" : "") + '">' +
+        '<input type="checkbox" data-setup="' + Utils.escapeHtml(s.id) + '" aria-label="Done: ' +
+        Utils.escapeHtml(s.title) + '"' + (isDone ? " checked" : "") + " />" +
+        "<details" + (idx === 0 && !isDone ? " open" : "") + "><summary>" + Utils.escapeHtml(s.title) + "</summary>" +
+        '<p class="setup-why">' + Utils.escapeHtml(s.why) + "</p><ol>" +
+        s.steps
+          .map(function (step) {
+            return "<li>" + Utils.escapeHtml(step) + "</li>";
+          })
+          .join("") +
+        "</ol>" +
+        (s.caution ? '<div class="alert alert-warn">' + Utils.escapeHtml(s.caution) + "</div>" : "") +
+        (s.module
+          ? '<button type="button" class="btn btn-primary btn-sm" data-goto="' + Utils.escapeHtml(s.module) + '">Open ' +
+            Utils.escapeHtml(MODULES[s.module].title) + "</button>"
+          : "") +
+        "</details></div>"
+      );
+    }).join("");
+    renderSetupProgress();
+  }
+
+  function renderSetupProgress() {
+    $("setup-progress").textContent =
+      sessionState.setupDone.length + " of " + Guide.SETUP.length + " done";
+  }
+
+  function renderSetupSearch() {
+    var res = Guide.search($("setup-search").value);
+    $("setup-where").innerHTML = res.where.length
+      ? res.where
+          .map(function (w) {
+            return (
+              "<dt>" + Utils.escapeHtml(w[0]) + "</dt><dd>" + Utils.escapeHtml(w[1]) +
+              (w[2] ? '<span class="tag-local">varies by site</span>' : "") + "</dd>"
+            );
+          })
+          .join("")
+      : "<dd>No match.</dd>";
+    $("setup-keys").innerHTML = res.keys.length
+      ? res.keys
+          .map(function (k) {
+            return (
+              "<tr><td>" + Utils.escapeHtml(k[0]) + "</td><td><kbd>" + Utils.escapeHtml(k[1]) +
+              "</kbd></td><td>" + Utils.escapeHtml(k[2]) + "</td></tr>"
+            );
+          })
+          .join("")
+      : '<tr><td colspan="3" class="empty-cell">No match.</td></tr>';
+  }
+
+  // ---------------- NOTE TEMPLATES ----------------
+  var OWN_EXAMPLE = {
+    dialog: {
+      name: "Chest pain admit",
+      text: [
+        "Risk factors (pick one):",
+        "  Low",
+        "  Intermediate",
+        "  High",
+        "Workup:",
+        "  Serial troponins and ECG",
+        "  Echo ordered",
+        "  Cardiology consulted: @@@",
+        "Discussed plan with patient",
+      ].join("\n"),
+    },
+    text: {
+      name: "Attending update",
+      text: "Discussed with Dr. @@@ at @@@.\nAgrees with plan as above. Changes: @@@",
+    },
+  };
+
+  function allTemplates() {
+    return Templates.LIBRARY.concat(sessionState.tplPrefs.custom.map(Templates.customToTemplate));
+  }
+
+  function findTemplate(id) {
+    return allTemplates().find(function (t) {
+      return t.id === id;
+    });
+  }
+
+  function selectedTemplates() {
+    return allTemplates().filter(function (t) {
+      return sessionState.tplSelected.indexOf(t.id) !== -1;
+    });
+  }
+
+  function dialogPreview(tpl) {
+    var lines = [];
+    tpl.items.forEach(function (it) {
+      if (typeof it === "string") {
+        lines.push("[ ] " + it.replace(/\n/g, "\n    "));
+        return;
+      }
+      lines.push("[ ] " + it.head);
+      it.items.forEach(function (c) {
+        lines.push("      " + (it.one ? "( ) " : "[ ] ") + c.trim());
+      });
+    });
+    return lines.join("\n");
+  }
+
+  function renderTemplateList() {
+    var html = "";
+    var lastGroup = "";
+    allTemplates().forEach(function (t) {
+      if (t.group !== lastGroup) {
+        html += '<div class="tpl-group">' + Utils.escapeHtml(t.group) + "</div>";
+        lastGroup = t.group;
+      }
+      var id = Utils.escapeHtml(t.id);
+      var checked = sessionState.tplSelected.indexOf(t.id) !== -1;
+      html +=
+        '<div class="tpl-row' + (t.id === sessionState.tplPreview ? " is-active" : "") + '">' +
+        '<input type="checkbox" data-tpl="' + id + '" aria-label="Include ' + Utils.escapeHtml(t.name) + '"' +
+        (checked ? " checked" : "") + " />" +
+        '<button type="button" class="tpl-name" data-tpl-show="' + id + '">' + Utils.escapeHtml(t.name) + "</button>" +
+        (t.group === "My own"
+          ? '<button type="button" class="btn btn-ghost btn-sm" data-tpl-edit="' + id + '">Edit</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-tpl-del="' + id + '">Delete</button>'
+          : "") +
+        "</div>";
+    });
+    $("tpl-list").innerHTML = html;
+
+    var picked = selectedTemplates();
+    $("tpl-count").textContent = picked.length + " selected";
+    var problems = [];
+    picked.forEach(function (t) {
+      Templates.checkTemplate(t).forEach(function (p) {
+        problems.push(t.name + ": " + p);
+      });
+    });
+    $("tpl-problems").hidden = !problems.length;
+    $("tpl-problems").textContent = problems.join(" ");
+  }
+
+  function renderTemplatePreview() {
+    var t = findTemplate(sessionState.tplPreview) || Templates.LIBRARY[0];
+    $("tpl-preview-title").textContent = t.name;
+    $("tpl-preview-desc").textContent =
+      t.kind === "dialog"
+        ? (t.desc ? t.desc + " " : "") + "CPRS shows this as a window of boxes, and only what you tick goes in the note."
+        : t.desc;
+    $("tpl-preview").textContent =
+      t.kind === "dialog"
+        ? dialogPreview(t)
+        : Templates.previewText(t, sessionState.tplPrefs.objects);
+  }
+
+  function renderTemplateObjects() {
+    $("tpl-objects").innerHTML = Templates.OBJECT_SLOTS.map(function (s) {
+      return (
+        '<label class="field"><span>' + Utils.escapeHtml(s.label) + "</span>" +
+        '<input type="text" data-tpl-obj="' + s.id + '" value="' +
+        Utils.escapeHtml(sessionState.tplPrefs.objects[s.id] || "") +
+        '" placeholder="Leave empty for a @@@ blank" autocomplete="off" />' +
+        (s.hint ? '<span class="field-hint">' + Utils.escapeHtml(s.hint) + "</span>" : "") +
+        "</label>"
+      );
+    }).join("");
+  }
+
+  function renderOwnHints() {
+    var isDialog = $("tpl-own-kind").value === "dialog";
+    $("tpl-own-label").textContent = isDialog ? "One checkbox per line" : "Template text";
+    $("tpl-own-hint").textContent = isDialog
+      ? "End a line with a colon and indent the lines under it to group them. Add (pick one) to allow a single choice. Use @@@ for blanks."
+      : "Use @@@ for blanks and |OBJECT NAME| for patient data that CPRS should fill in.";
+  }
+
+  function saveOwnTemplate() {
+    var name = Templates.prepareName($("tpl-own-name").value);
+    var source = $("tpl-own-text").value;
+    var err = $("tpl-own-error");
+    function fail(msg) {
+      err.textContent = msg;
+      err.hidden = false;
+    }
+    err.hidden = true;
+    if (!$("tpl-own-name").value.trim()) return fail("Give the template a name.");
+    if (!source.trim()) return fail("Type some text for the template.");
+    var phi = Extractor.detectPotentialPhi([{ name: name, text: name + "\n" + source }]);
+    if (phi.length) {
+      return fail(
+        "Not saved. This looks like it contains patient information (" +
+          phi[0].reasons.join(", ") + "). Replace it with @@@ and save again."
+      );
+    }
+    var item = {
+      id: sessionState.tplEditing || "own-" + Date.now(),
+      name: name,
+      kind: $("tpl-own-kind").value === "dialog" ? "dialog" : "text",
+      source: source,
+    };
+    var problems = Templates.checkTemplate(Templates.customToTemplate(item));
+    if (problems.length) return fail(problems[0]);
+
+    var list = sessionState.tplPrefs.custom.filter(function (c) {
+      return c.id !== item.id;
+    });
+    list.push(item);
+    sessionState.tplPrefs.custom = list;
+    var stored = Templates.savePrefs(window.localStorage, sessionState.tplPrefs);
+    if (sessionState.tplSelected.indexOf(item.id) === -1) sessionState.tplSelected.push(item.id);
+    sessionState.tplPreview = item.id;
+    clearOwnForm();
+    renderTemplateList();
+    renderTemplatePreview();
+    showToast(stored ? "Saved and added to your file." : "Added for now. This browser would not save it.");
+  }
+
+  function clearOwnForm() {
+    sessionState.tplEditing = null;
+    $("tpl-own-name").value = "";
+    $("tpl-own-text").value = "";
+    $("tpl-own-error").hidden = true;
+    $("btn-tpl-save").textContent = "Save template";
+  }
+
+  function currentTxml() {
+    var picked = selectedTemplates();
+    if (!picked.length) {
+      showToast("Tick at least one template first.");
+      return "";
+    }
+    return Templates.buildTxml(picked, {
+      folder: "Workbench templates",
+      objects: sessionState.tplPrefs.objects,
+    });
+  }
+
+  // ---------------- PASTE CLEANER ----------------
+  var CLEAN_SAMPLE =
+    "## Discharge plan\n" +
+    "\u2022 Start **apixaban 5 mg** BID \u2014 CrCl \u226530, platelets 150\u00d710\u2079/L\n" +
+    "\u2022 Levothyroxine 50 \u00b5g daily, take 1\u00bd tablets on Sunday\n" +
+    "\u2022 Call if temp >38.0 \u00b0C or \u201cchest tightness\u201d; follow up in 5\u201310 days with the primary care team to recheck kidney function and weight";
+
+  function renderCleaner() {
+    var raw = $("clean-input").value;
+    if (!raw.trim()) {
+      $("clean-output").textContent = "";
+      $("clean-stats").textContent = "Nothing pasted yet.";
+      $("clean-warning").hidden = true;
+      return;
+    }
+    var res = Cleaner.clean(raw, {
+      wrap: $("opt-clean-wrap").checked,
+      width: $("opt-clean-consult").checked ? Cleaner.CONSULT_WIDTH : Cleaner.NOTE_WIDTH,
+      markdown: $("opt-clean-markdown").checked,
+    });
+    $("clean-output").textContent = res.text;
+    $("clean-stats").textContent =
+      res.replaced + " special characters rewritten. " + res.lines + " lines, longest " + res.longest + " characters.";
+    var unknown = Object.keys(res.unknown);
+    $("clean-warning").hidden = !unknown.length;
+    $("clean-warning").textContent = unknown.length
+      ? "No plain-text match for: " + unknown.join(" ") + ' Each shows as "?" below. Fix those by hand.'
+      : "";
   }
 
   // ---------------- MODULE 1: PARSER ----------------
@@ -194,6 +502,7 @@
       $("parser-output").textContent = "";
       $("parser-stats").textContent =
         "Waiting for input — zero data leaves your browser.";
+      $("parser-unread").hidden = true;
       return;
     }
 
@@ -219,6 +528,14 @@
       " imaging impressions, " +
       parsed.micro.length +
       " micro cultures.";
+
+    // Say so when a row could not be read, so a missing result is never silent.
+    var unread = parsed.unreadLabLines || [];
+    $("parser-unread").hidden = !unread.length;
+    $("parser-unread").textContent = unread.length
+      ? "Could not read " + unread.length + " lab " + (unread.length === 1 ? "line" : "lines") +
+        ", so check the chart: " + unread.slice(0, 5).join(" / ")
+      : "";
 
     // Vitals cards
     var v = parsed.vitals;
@@ -385,6 +702,11 @@
 
     // Echo, Imaging & Micro
     var diagHtml = "";
+    (parsed.labComments || []).forEach(function (c) {
+      diagHtml +=
+        '<div class="diag-card"><strong>Lab comment' + (c.when ? " " + Utils.escapeHtml(c.when) : "") +
+        "</strong>" + Utils.escapeHtml(c.text) + "</div>";
+    });
     if (parsed.echo) {
       var ep = [];
       if (parsed.echo.lvef) ep.push("LVEF: " + parsed.echo.lvef);
@@ -902,6 +1224,11 @@
 
   // ---------------- WIPE & AUDIT ----------------
   function wipeAllSessionData() {
+    // Paste cleaner and unsaved template draft
+    $("clean-input").value = "";
+    renderCleaner();
+    clearOwnForm();
+
     // Module 1
     $("parser-input").value = "";
     renderParser();
@@ -1374,6 +1701,144 @@
       copyText($("dc-patient-output").textContent, this);
     });
 
+    // Setup
+    $("setup-search").addEventListener("input", renderSetupSearch);
+    $("btn-setup-print").addEventListener("click", function () {
+      window.print();
+    });
+    $("setup-list").addEventListener("change", function (e) {
+      var id = e.target.getAttribute("data-setup");
+      if (!id) return;
+      sessionState.setupDone = sessionState.setupDone.filter(function (x) {
+        return x !== id;
+      });
+      if (e.target.checked) sessionState.setupDone.push(id);
+      e.target.closest(".setup-item").classList.toggle("is-done", e.target.checked);
+      Guide.saveDone(window.localStorage, sessionState.setupDone);
+      renderSetupProgress();
+    });
+    $("setup-list").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-goto]");
+      if (btn) switchModule(btn.getAttribute("data-goto"));
+    });
+
+    // Templates
+    $("tpl-list").addEventListener("change", function (e) {
+      var id = e.target.getAttribute("data-tpl");
+      if (!id) return;
+      sessionState.tplSelected = sessionState.tplSelected.filter(function (x) {
+        return x !== id;
+      });
+      if (e.target.checked) sessionState.tplSelected.push(id);
+      renderTemplateList();
+      var again = $("tpl-list").querySelector('[data-tpl="' + id + '"]');
+      if (again) again.focus();
+    });
+    $("tpl-list").addEventListener("click", function (e) {
+      var show = e.target.closest("[data-tpl-show]");
+      var edit = e.target.closest("[data-tpl-edit]");
+      var del = e.target.closest("[data-tpl-del]");
+      if (show) {
+        sessionState.tplPreview = show.getAttribute("data-tpl-show");
+      } else if (edit) {
+        var item = sessionState.tplPrefs.custom.find(function (c) {
+          return c.id === edit.getAttribute("data-tpl-edit");
+        });
+        sessionState.tplEditing = item.id;
+        sessionState.tplPreview = item.id;
+        $("tpl-own-name").value = item.name;
+        $("tpl-own-kind").value = item.kind;
+        $("tpl-own-text").value = item.source;
+        $("btn-tpl-save").textContent = "Save changes";
+        renderOwnHints();
+        $("tpl-own-name").focus();
+      } else if (del) {
+        var delId = del.getAttribute("data-tpl-del");
+        var gone = findTemplate(delId);
+        if (!window.confirm('Delete "' + gone.name + '" from this browser? A copy already in CPRS stays there.')) return;
+        sessionState.tplPrefs.custom = sessionState.tplPrefs.custom.filter(function (c) {
+          return c.id !== delId;
+        });
+        if (sessionState.tplEditing === delId) clearOwnForm();
+        if (sessionState.tplPreview === delId) sessionState.tplPreview = Templates.LIBRARY[0].id;
+        Templates.savePrefs(window.localStorage, sessionState.tplPrefs);
+      } else {
+        return;
+      }
+      renderTemplateList();
+      renderTemplatePreview();
+    });
+    $("btn-tpl-all").addEventListener("click", function () {
+      sessionState.tplSelected = allTemplates().map(function (t) {
+        return t.id;
+      });
+      renderTemplateList();
+    });
+    $("btn-tpl-none").addEventListener("click", function () {
+      sessionState.tplSelected = [];
+      renderTemplateList();
+    });
+    $("tpl-objects").addEventListener("input", function (e) {
+      var id = e.target.getAttribute("data-tpl-obj");
+      if (!id) return;
+      sessionState.tplPrefs.objects[id] = e.target.value;
+      Templates.savePrefs(window.localStorage, sessionState.tplPrefs);
+      renderTemplatePreview();
+    });
+    $("btn-tpl-objreset").addEventListener("click", function () {
+      sessionState.tplPrefs.objects = Templates.defaultObjects();
+      Templates.savePrefs(window.localStorage, sessionState.tplPrefs);
+      renderTemplateObjects();
+      renderTemplatePreview();
+    });
+    $("btn-tpl-download").addEventListener("click", function () {
+      var xml = currentTxml();
+      if (!xml) return;
+      downloadFile("workbench.txml", xml, "application/octet-stream");
+      showToast("Downloaded workbench.txml. Next: import it in CPRS.");
+    });
+    $("btn-tpl-copyfile").addEventListener("click", function () {
+      var xml = currentTxml();
+      if (xml) copyText(xml, this, "Copied. Paste into Notepad and save as workbench.txml.");
+    });
+    $("btn-tpl-copy").addEventListener("click", function () {
+      // CPRS only fills |OBJECTS| inside a template, so pasted text gets blanks.
+      var t = findTemplate(sessionState.tplPreview) || Templates.LIBRARY[0];
+      var text = Templates.previewText(t, sessionState.tplPrefs.objects).replace(/\|[^|\n]+\|/g, "@@@");
+      copyText(text, this, "Copied, with @@@ where CPRS data would go.");
+    });
+    $("tpl-own-kind").addEventListener("change", renderOwnHints);
+    $("btn-tpl-save").addEventListener("click", saveOwnTemplate);
+    $("btn-tpl-example").addEventListener("click", function () {
+      if ($("tpl-own-text").value.trim() && !window.confirm("Replace what you have typed with the example?")) return;
+      var ex = OWN_EXAMPLE[$("tpl-own-kind").value];
+      clearOwnForm();
+      $("tpl-own-name").value = ex.name;
+      $("tpl-own-text").value = ex.text;
+    });
+
+    // Paste cleaner
+    $("clean-input").addEventListener("input", renderCleaner);
+    ["opt-clean-wrap", "opt-clean-consult", "opt-clean-markdown"].forEach(function (id) {
+      $(id).addEventListener("change", renderCleaner);
+    });
+    $("btn-clean-sample").addEventListener("click", function () {
+      $("clean-input").value = CLEAN_SAMPLE;
+      renderCleaner();
+    });
+    $("btn-clean-clear").addEventListener("click", function () {
+      $("clean-input").value = "";
+      renderCleaner();
+    });
+    $("btn-clean-copy").addEventListener("click", function () {
+      copyText($("clean-output").textContent, this, "Copied. Ready to paste into CPRS.");
+    });
+
+    window.addEventListener("hashchange", function () {
+      var id = location.hash.slice(1);
+      if (id !== sessionState.activeModule) switchModule(id);
+    });
+
     // Escape key closes modals
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
@@ -1386,7 +1851,19 @@
 
   function init() {
     initTheme();
+    sessionState.setupDone = Guide.loadDone(window.localStorage);
+    sessionState.tplPrefs = Templates.loadPrefs(window.localStorage);
+    sessionState.tplPrefs.custom.forEach(function (c) {
+      sessionState.tplSelected.push(c.id);
+    });
     bindEvents();
+    renderSetup();
+    renderSetupSearch();
+    renderTemplateList();
+    renderTemplatePreview();
+    renderTemplateObjects();
+    renderOwnHints();
+    if (MODULES[location.hash.slice(1)]) switchModule(location.hash.slice(1));
     renderConsultSpecialtyControls();
     renderFormularyFilters();
     renderFormularyResults();

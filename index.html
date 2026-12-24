@@ -15,8 +15,8 @@
       href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=20261206-rehaul" />
-    <script defer src="home.js?v=20261206-rehaul"></script>
+    <link rel="stylesheet" href="styles.css?v=20261224-cprs" />
+    <script defer src="home.js?v=20261224-cprs"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -170,17 +170,19 @@
                 <span class="pw-badge">connect-src 'none'</span>
               </div>
               <div class="cprs-tabs" role="tablist" aria-label="CPRS module previews">
-                <button type="button" class="ctab is-active" role="tab" aria-selected="true" data-cprs-tab="fishbone">Fishbone</button>
+                <button type="button" class="ctab is-active" role="tab" aria-selected="true" data-cprs-tab="template">Template</button>
+                <button type="button" class="ctab" role="tab" aria-selected="false" data-cprs-tab="fishbone">Fishbone</button>
                 <button type="button" class="ctab" role="tab" aria-selected="false" data-cprs-tab="medrec">Med Diff</button>
                 <button type="button" class="ctab" role="tab" aria-selected="false" data-cprs-tab="consult">IR Consult</button>
               </div>
               <div class="cprs-stage" id="cprs-peek-stage" aria-live="polite">
-                <pre class="mini-mono">  131(L) |  97(L) | 36(H) /
-  -------+--------+------&lt; 154(H)
-   4.9   |  21(L) | 1.9*  \
+                <pre class="mini-mono">VITALS (most recent):
+  BP:     |BLOOD PRESSURE|
+  Pulse:  |PULSE|
 
-LVEF 35-40% · Mod MR · RVSP 46 mmHg
-Sputum: S. pneumoniae (CTX S, Azithro R)</pre>
+[ ] VTE prophylaxis:
+      ( ) Pharmacologic: @@@
+      ( ) Mechanical only, because: @@@</pre>
               </div>
             </div>
             <p class="peek-cap">Zero backend, zero PHI storage, publicly auditable plain JS</p>
@@ -193,16 +195,16 @@ Sputum: S. pneumoniae (CTX S, Azithro R)</pre>
               <a href="cprs/">CPRS Workbench</a>
             </h2>
             <p>
-              Six zero-backend utilities to make CPRS tolerable: normalize messy lab &amp; 24h
-              vital dumps into fishbones, diff medication lists with renal &amp; duplication rules,
-              validate consult prerequisites, look up VA formulary paths, extract cohort regexes to
-              CSV, and draft plain-language discharge sheets.
+              Make CPRS tolerable. Import ready-made note templates and click-to-check exams straight
+              into CPRS, fix its settings once with a short checklist, and clean pasted text before
+              CPRS turns it into question marks. Also reads lab reports into fishbones, compares
+              medication lists, and drafts consults and discharge sheets.
             </p>
             <ul class="feats">
-              <li>Note &amp; fishbone parser</li>
-              <li>Med rec &amp; renal alerts</li>
-              <li>Consult &amp; I-PASS</li>
-              <li>VA formulary &amp; CSV</li>
+              <li>Templates for CPRS</li>
+              <li>Setup &amp; shortcuts</li>
+              <li>Paste cleaner</li>
+              <li>Labs, meds &amp; consults</li>
             </ul>
             <div class="actions">
               <a class="go" href="cprs/">

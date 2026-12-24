@@ -4,7 +4,7 @@ Static source for https://machaalanimd.github.io/. The collection hosts Sage, Fo
 
 - Sage: the separate repository/site at `https://marcmachaalani.com/projects/sage/`.
 - Folio: `/folio/`, an independent internal medicine and cardiology reference.
-- CPRS Workbench: `/cprs/`, browser-based clinical workflow utilities.
+- CPRS Workbench: `/cprs/`, note templates that import into CPRS, a setup checklist, a paste cleaner, and browser-based clinical workflow utilities.
 
 ## Folio
 
@@ -18,7 +18,7 @@ In a topic, a sticky system sidebar, an “On this page” contents rail with sc
 
 ```sh
 node scripts/verify.mjs
-node --test cprs/tests/cprs.test.mjs
+node --test cprs/tests/*.test.mjs
 python3 -m http.server 5173
 ```
 

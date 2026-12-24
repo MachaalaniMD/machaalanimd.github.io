@@ -26,6 +26,8 @@
   };
 
   var CPRS_TABS = {
+    template:
+      '<pre class="mini-mono">VITALS (most recent):\n  BP:     |BLOOD PRESSURE|\n  Pulse:  |PULSE|\n\n[ ] VTE prophylaxis:\n      ( ) Pharmacologic: @@@\n      ( ) Mechanical only, because: @@@</pre>',
     fishbone:
       '<pre class="mini-mono">  131(L) |  97(L) | 36(H) /\n' +
       "  -------+--------+------&lt; 154(H)\n" +

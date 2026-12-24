@@ -21,7 +21,7 @@ jobs:
       - name: Verify reader content and navigation
         run: node scripts/verify.mjs
       - name: Verify CPRS Workbench suite
-        run: node --test cprs/tests/cprs.test.mjs
+        run: node --test cprs/tests/*.test.mjs
       - name: Stage public site files
         run: |
           mkdir -p _site

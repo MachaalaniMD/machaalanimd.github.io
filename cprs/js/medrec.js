@@ -5,6 +5,11 @@
 (function (root) {
   "use strict";
 
+  var Utils =
+    typeof module === "object" && module.exports
+      ? require("./namespace.js")
+      : root.CPRS.Utils;
+
   var BRAND_TO_GENERIC = {
     eliquis: "apixaban",
     xarelto: "rivaroxaban",
@@ -210,7 +215,9 @@
 
   function normalizeRoute(text) {
     var s = String(text || "").toUpperCase();
-    if (/\b(?:BY\s+MOUTH|ORAL(?:LY)?|PO)\b/.test(s)) return "PO";
+    // Inhaler sigs say "INHALE 2 PUFFS BY MOUTH", so check inhaled before oral.
+    if (/\b(?:INHALE|INHALATION|INHL|PUFFS?|NEBULIZ\w*)\b/.test(s)) return "INH";
+    if (/\b(?:MOUTH|ORAL(?:LY)?|PO)\b/.test(s)) return "PO";
     if (/\b(?:INTRAVENOUS(?:LY)?|IVPB|IV)\b/.test(s)) return "IV";
     if (/\b(?:SUBCUTANEOUS(?:LY)?|SUBQ|SQ|SC)\b/.test(s)) return "SQ";
     if (/\b(?:INTRAMUSCULAR(?:LY)?|IM)\b/.test(s)) return "IM";
@@ -220,52 +227,79 @@
     return "";
   }
 
+  // Words that follow the drug name in VA drug-file names ("TAB,SA", "INJ,SOLN").
+  var DOSAGE_FORM =
+    /\s+(?:TABS?|TABLETS?|CAPS?|CAPSULES?|INJ|INJECTION|SYR|SYRINGE|SOLN|SOLUTION|SUSP|OINT|OINTMENT|CREAM|PATCH|SUPP|INHL|AEROSOL|LIQUID|POWDER|PWDR|GEL|DROPS?|LOTION|ELIXIR|SPRAY|NEB|LOZENGE|PEN|VIAL|IVPB)\b.*$/i;
+  var SIG_VERB =
+    /\b(?:TAKE|INJECT|APPLY|INHALE|USE|PLACE|INSTILL|INSERT|CHEW|DISSOLVE|GIVE|MIX|DRINK|SPRAY|TEST|WEAR)\b|\bSIG\s*:|\bGIVE\s*:/i;
+  // Salts are dropped only after the first word, so "POTASSIUM CHLORIDE" and
+  // "SODIUM BICARBONATE" keep their names.
+  var SALTS =
+    /\s(?:hcl|hydrochloride|hbr|hydrobromide|sodium|na|potassium|calcium|ca|magnesium|maleate|besylate|fumarate|mesylate|bisulfate|phosphate|sulfate|tosylate|sa|ec|er|xr|sr|xl|cr|dr|la)(?=\s|$)/gi;
+
+  var COUNT_WORDS = {
+    "one-fourth": 0.25,
+    "one-half": 0.5,
+    "one and one-half": 1.5,
+    "two and one-half": 2.5,
+    one: 1,
+    two: 2,
+    three: 3,
+    four: 4,
+    five: 5,
+    six: 6,
+    "1/4": 0.25,
+    "1/2": 0.5,
+    "1 1/2": 1.5,
+  };
+  var COUNT_RE =
+    /\b(one and one-half|two and one-half|one-half|one-fourth|1 1\/2|1\/2|1\/4|one|two|three|four|five|six|\d+(?:\.\d+)?)\s*(?:\([^)]*\)\s*)?(?:tablets?|tabs?|capsules?|caps?)\b/gi;
+
+  function drugNamePortion(clean) {
+    var m = clean.match(SIG_VERB);
+    return m && m.index > 0 ? clean.slice(0, m.index) : clean;
+  }
+
   function extractDrugKeyAndStrength(rawText) {
     var clean = String(rawText || "")
       .replace(/\[(?:ACTIVE|PENDING|HOLD|EXPIRED|DISCONTINUED|NON-VA)\]/gi, "")
       .replace(/\bStatus\s*:\s*\w+/gi, "")
       .trim();
+    var namePart = drugNamePortion(clean);
 
     // Extract strength like 20MG, 6.25 MG, 40MG/0.4ML, 24/26 MG, 1GM, 100 UNITS/ML
-    var strengthMatch = clean.match(
-      /\b(\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?\s*(?:MG(?:\/[\d.]+ML)?|MCG|GM|G|MEQ|UNITS?(?:\/ML)?|%))\b/i
-    );
+    var strengthRe =
+      /\b(\d+(?:,\d{3})*(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?\s*(?:MG(?:\/[\d.]*ML)?|MCG(?:\/[\d.]*ML)?|GM|G|MEQ|UNI?TS?(?:\/ML)?|%))(?![A-Z0-9])/i;
+    var strengthMatch = namePart.match(strengthRe) || clean.match(strengthRe);
     var strength = strengthMatch
-      ? strengthMatch[1].toLowerCase().replace(/\s+/g, "")
+      ? strengthMatch[1].toLowerCase().replace(/[\s,]+/g, "")
       : "";
 
-    // Drug name sits before strength or before Sig / verb
-    var head = strengthMatch
-      ? clean.slice(0, strengthMatch.index).trim()
-      : clean.split(/\b(?:TAKE|INJECT|APPLY|INHALE|USE|SIG\s*:|PO|IV|SQ|DAILY|BID|TID|QID|QHS)\b/i)[0].trim();
+    // Drug name sits before strength or before the sig verb
+    var head =
+      strengthMatch && strengthMatch.index < namePart.length
+        ? clean.slice(0, strengthMatch.index)
+        : namePart.split(/\b(?:PO|IV|SQ|DAILY|BID|TID|QID|QHS)\b/i)[0];
 
-    head = head
+    var canonical = head
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/,\s*(?:human|porcine|recombinant|rdna|recomb|pf)\b.*$/i, "")
+      .replace(DOSAGE_FORM, "")
       .toLowerCase()
-      .replace(/\b(?:hcl|hydrochloride|sodium|potassium|tartrate\s+sa|er|xr|sr|sa|xl|cr|dr|tab|tablet|cap|capsule|syr|syringe|soln|solution|inj)\b/g, function (m) {
-        // Keep tartrate vs succinate distinct for metoprolol!
-        return m;
-      })
       .replace(/\s+/g, " ")
       .trim();
 
-    // Strip dosage-form/salt tokens EXCEPT keep metoprolol tartrate vs succinate distinct
-    var canonical = head;
-    if (/metoprolol/i.test(canonical)) {
-      if (/succinate|xl|sa|er/i.test(clean)) {
-        canonical = "metoprolol succinate";
-      } else if (/tartrate/i.test(clean)) {
-        canonical = "metoprolol tartrate";
-      } else {
-        canonical = "metoprolol";
-      }
+    // Both halves of a combination matter for the duplicate checks.
+    if (/\bsacubitril\b/i.test(namePart) && /\bvalsartan\b/i.test(namePart)) {
+      canonical = "sacubitril/valsartan";
+    } else if (/\bmetoprolol\b/i.test(canonical)) {
+      // Succinate and tartrate are not interchangeable. Whole words only:
+      // "EVERY" contains "er" and must not turn tartrate into succinate.
+      if (/\btartrate\b/i.test(namePart)) canonical = "metoprolol tartrate";
+      else if (/\b(?:succinate|xl|sa|er)\b/i.test(namePart)) canonical = "metoprolol succinate";
+      else canonical = "metoprolol";
     } else {
-      canonical = canonical
-        .replace(
-          /\b(?:hcl|hydrochloride|sodium|potassium|calcium|maleate|besylate|fumarate|mesylate|calcium|tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syr|syringe|soln|solution|inj|injection|sa|er|xr|sr|xl|cr|dr)\b/gi,
-          ""
-        )
-        .replace(/\s+/g, " ")
-        .trim();
+      canonical = canonical.replace(SALTS, "").replace(/\s+/g, " ").trim();
     }
 
     // Check brand-to-generic lookup
@@ -288,58 +322,90 @@
           })
         : clean,
       strength: strength,
+      namePart: namePart,
     };
   }
 
-  function parseMedList(rawText) {
-    var rawLines = String(rawText || "")
-      .replace(/\r\n?/g, "\n")
-      .split("\n");
-
-    // Merge multi-line CPRS Sig:/Status: blocks into single logical entries
-    var blocks = [];
-    for (var i = 0; i < rawLines.length; i++) {
-      var line = rawLines[i].trim();
-      if (!line) continue;
-      if (/^(?:CURRENT|PRIOR|INPATIENT|OUTPATIENT|ACTIVE|NON-VA|MEDICATIONS?)\b.*:$/i.test(line)) {
-        continue;
-      }
-      if (/^(?:Sig|Directions|Status|Qty|Refills|Provider)\s*:/i.test(line) && blocks.length) {
-        blocks[blocks.length - 1] += "   " + line;
-      } else {
-        blocks.push(line.replace(/^[-*•]\s*/, ""));
-      }
+  /**
+   * Work out the dose actually taken. The VA often dispenses a larger tablet to
+   * split, so "LISINOPRIL 40MG TAB / TAKE ONE-HALF TABLET" is a 20 mg dose.
+   * Returns varies:true when a sig holds more than one tablet count.
+   */
+  function computeDose(text, strength) {
+    var single = String(strength || "").match(/^(\d+(?:\.\d+)?)(mg|mcg|gm|g|meq)$/);
+    var counts = [];
+    var m;
+    COUNT_RE.lastIndex = 0;
+    while ((m = COUNT_RE.exec(text)) !== null) {
+      var word = m[1].toLowerCase();
+      var n = COUNT_WORDS[word] != null ? COUNT_WORDS[word] : parseFloat(word);
+      if (counts.indexOf(n) === -1) counts.push(n);
     }
+    if (counts.length > 1) {
+      return { label: strength, value: null, unit: "", varies: true };
+    }
+    if (!single) return { label: strength, value: null, unit: "", varies: false };
+    var count = counts.length ? counts[0] : 1;
+    var value = +(parseFloat(single[1]) * count).toFixed(3);
+    var label = value + single[2];
+    if (count !== 1) label += " (" + count + " x " + strength + ")";
+    return { label: label, value: value, unit: single[2], varies: false };
+  }
 
-    var meds = [];
-    for (var j = 0; j < blocks.length; j++) {
-      var b = blocks[j];
+  function parseMedList(rawText) {
+    return Utils.splitMedEntries(rawText).map(function (entry) {
+      var b = entry.text;
       var statusMatch =
         b.match(/\[(ACTIVE|PENDING|HOLD|EXPIRED|DISCONTINUED|NON-VA)\]/i) ||
         b.match(/\bStatus\s*:\s*(ACTIVE|PENDING|HOLD|EXPIRED|DISCONTINUED|NON-VA)\b/i);
-      var status = statusMatch ? statusMatch[1].toUpperCase() : "ACTIVE";
+      var status = statusMatch
+        ? statusMatch[1].toUpperCase()
+        : entry.status || "ACTIVE";
       var info = extractDrugKeyAndStrength(b);
+      var dose = computeDose(b, info.strength);
       var route = normalizeRoute(b);
       var freq = normalizeFrequency(b);
       var isPrn = /\b(?:PRN|AS NEEDED)\b/i.test(b);
-      var sigSummary = [info.strength, route, freq]
-        .filter(Boolean)
-        .join(" ");
+      var sigSummary = [dose.label, route, freq].filter(Boolean).join(" ");
       if (isPrn && freq !== "PRN") sigSummary += " PRN";
+      if (dose.varies) sigSummary += " (dose varies, read full sig)";
+      if (entry.nonVa) sigSummary += " (Non-VA)";
 
-      meds.push({
+      return {
         key: info.key,
         name: info.displayName,
+        namePart: info.namePart,
         strength: info.strength,
+        dose: dose.value,
+        doseUnit: dose.unit,
+        doseVaries: dose.varies,
         route: route,
         freq: freq,
         isPrn: isPrn,
+        nonVa: entry.nonVa,
         status: status,
         sigSummary: sigSummary || b,
         raw: b,
-      });
+      };
+    });
+  }
+
+  function sameSig(p, c) {
+    if (p.route !== c.route || p.freq !== c.freq || p.isPrn !== c.isPrn) return false;
+    // A sig with several tablet counts is only "unchanged" if the words match.
+    if (p.doseVaries || c.doseVaries) {
+      return p.raw.replace(/\s+/g, " ") === c.raw.replace(/\s+/g, " ");
     }
-    return meds;
+    if (p.dose != null && c.dose != null) {
+      return p.dose === c.dose && p.doseUnit === c.doseUnit;
+    }
+    return p.strength === c.strength;
+  }
+
+  function hasDrug(med, drug) {
+    if (med.key === drug) return true;
+    var name = String(med.namePart || "").toLowerCase();
+    return new RegExp("(^|[^a-z])" + drug.replace(/[/]/g, "\\/") + "([^a-z]|$)").test(name);
   }
 
   function isInactiveStatus(status) {
@@ -355,7 +421,9 @@
     // 1. Therapeutic duplication checks
     THERAPEUTIC_CLASSES.forEach(function (cls) {
       var matches = activeCurrent.filter(function (m) {
-        return cls.drugs.indexOf(m.key) !== -1;
+        return cls.drugs.some(function (d) {
+          return hasDrug(m, d);
+        });
       });
       // Deduplicate exact same drug repeated only if distinct drugs or >1 active entries
       if (matches.length >= 2) {
@@ -373,7 +441,7 @@
 
     // DAPT reminder if aspirin + P2Y12
     var hasAsa = activeCurrent.some(function (m) {
-      return m.key === "aspirin";
+      return hasDrug(m, "aspirin");
     });
     var p2y12 = activeCurrent.find(function (m) {
       return ["clopidogrel", "ticagrelor", "prasugrel"].indexOf(m.key) !== -1;
@@ -395,7 +463,8 @@
 
     if (egfr != null) {
       activeCurrent.forEach(function (m) {
-        var doseNum = m.strength ? parseFloat(m.strength) : NaN;
+        var doseNum =
+          m.dose != null ? m.dose : m.strength ? parseFloat(m.strength) : NaN;
 
         if (m.key === "metformin") {
           if (egfr < 30) {
@@ -465,7 +534,7 @@
               type: "renal",
               severity: "critical",
               title: "Apixaban Dose Reduction Criteria Met (" + abcReasons.join(", ") + ")",
-              detail: "Patient meets >=2 of 3 NVAF reduction criteria (Age >=80, Wt <=60 kg, SCr >=1.5) while on " + (m.strength || "5 mg") + ". Verify if 2.5 mg BID is indicated.",
+              detail: "Patient meets >=2 of 3 NVAF reduction criteria (Age >=80, Wt <=60 kg, SCr >=1.5) while on " + (m.dose != null ? m.dose + " " + m.doseUnit : m.strength || "5 mg") + ". Verify if 2.5 mg BID is indicated.",
             });
           } else if (egfr < 25) {
             alerts.push({
@@ -582,10 +651,7 @@
         } else if (p && !c) {
           change = "REMOVED";
         } else if (p && c) {
-          var sigSame =
-            p.strength === c.strength &&
-            p.freq === c.freq &&
-            p.route === c.route;
+          var sigSame = sameSig(p, c);
           if (isInactiveStatus(c.status) && !isInactiveStatus(p.status)) {
             change = "STATUS";
           } else if (!sigSame) {

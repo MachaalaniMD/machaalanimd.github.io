@@ -6,6 +6,11 @@
 (function (root) {
   "use strict";
 
+  var Utils =
+    typeof module === "object" && module.exports
+      ? require("./namespace.js")
+      : root.CPRS.Utils;
+
   var LAB_ALIASES = {
     SODIUM: "Na",
     NA: "Na",
@@ -52,6 +57,10 @@
     ALP: "ALP",
     "TOTAL BILIRUBIN": "TBili",
     "BILIRUBIN, TOTAL": "TBili",
+    "BILIRUBIN,TOTAL": "TBili",
+    "BILIRUBIN TOTAL": "TBili",
+    "TOT. BILIRUBIN": "TBili",
+    "TOT BILIRUBIN": "TBili",
     TBILI: "TBili",
     ALBUMIN: "Albumin",
     ALB: "Albumin",
@@ -90,8 +99,26 @@
   var BMP_KEYS = ["Na", "K", "Cl", "CO2", "BUN", "Cr", "Glu"];
   var CBC_KEYS = ["WBC", "Hgb", "Hct", "Plt"];
 
+  var MONTHS = {
+    JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
+    JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11,
+  };
+
   function parseTimestamp(str) {
     if (!str) return null;
+    // VistA's own format: "May 12, 2026@05:30"
+    var v = String(str).match(
+      /\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\s+(\d{1,2}),?\s*(\d{4})(?:\s*@\s*(\d{1,2}):?(\d{2}))?/i
+    );
+    if (v) {
+      return Date.UTC(
+        parseInt(v[3], 10),
+        MONTHS[v[1].slice(0, 3).toUpperCase()],
+        parseInt(v[2], 10),
+        v[4] ? parseInt(v[4], 10) : 0,
+        v[5] ? parseInt(v[5], 10) : 0
+      );
+    }
     var m = String(str).match(
       /\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\s+(\d{1,2}):(\d{2}))?/
     );
@@ -242,6 +269,23 @@
       }
     }
 
+    // Ranges are reported as 24h, so drop anything older than 24h before the
+    // newest dated reading of any vital sign.
+    var newest = null;
+    Object.keys(readings).forEach(function (k) {
+      readings[k].forEach(function (r) {
+        if (r.ts != null && (newest == null || r.ts > newest)) newest = r.ts;
+      });
+    });
+    if (newest != null) {
+      Object.keys(readings).forEach(function (k) {
+        var recent = readings[k].filter(function (r) {
+          return r.ts == null || newest - r.ts <= 24 * 3600 * 1000;
+        });
+        if (recent.length) readings[k] = recent;
+      });
+    }
+
     function pickLatestAndRange(arr, getter) {
       if (!arr.length) return null;
       var sorted = arr.slice().sort(function (a, b) {
@@ -324,10 +368,138 @@
     );
   }
 
-  function parseLabs(lines) {
-    var candidates = [];
+  function specimenPrefix(specimen) {
+    var s = String(specimen || "").toUpperCase().trim();
+    if (!s || /SERUM|PLASMA|BLOOD|<NO SPECIMEN/.test(s)) return "";
+    // A urine sodium must never be filed as the serum sodium.
+    return s.charAt(0) + s.slice(1).toLowerCase() + " ";
+  }
+
+  function makeInterimRow(line, ctx, order) {
+    // Name (28 cols), result right-justified in 8, flag, units, range, [site].
+    // An 8-character result leaves no gap after a full-width name.
+    var m =
+      line.match(/^(\S.{27})([<>]?[\d.,]{7,8})(?:\s(H\*|L\*|H|L|\*))?(?=\s|$)(.*)$/) ||
+      line.match(
+        /^\s{0,2}(\S.*?)\s{2,}([<>]=?\s?\d[\d.,]*|\d[\d.,]*|\.\d+|[A-Za-z][^\s]*(?: [^\s]+){0,3})(?:\s(H\*|L\*|H|L|\*))?(?=\s{2,}|\s*$)(.*)$/
+      ) ||
+      line.match(
+        /^(\S.{27})\s([<>]=?\d[\d.,]*|\d[\d.,]*|\.\d+)(?:\s(H\*|L\*|H|L|\*))?(?=\s|$)(.*)$/
+      );
+    if (!m) return null;
+    var tail = parseInterimTail(m[4]);
+    var name = m[1].trim();
+    var canonical = canonicalLabName(name);
+    var value = m[2].replace(/\s+(?=\d)/g, "").replace(/^\./, "0.");
+    return {
+      key: specimenPrefix(ctx.specimen) + canonical,
+      rawName: name,
+      value: value,
+      numValue: parseFloat(value.replace(/[<>=,]/g, "")),
+      flag: normalizeFlag(m[3]),
+      units: tail.units,
+      ref: tail.ref,
+      ts: ctx.ts,
+      order: order,
+    };
+  }
+
+  function parseInterimTail(text) {
+    var tail = String(text || "").replace(/\s*\[\d+\]\s*$/, "");
+    var ref = "";
+    var refMatch = tail.match(
+      /(?:^|\s)((?:Ref:?\s*)?(?:[<>]=?\s*[\d.]+|[\d.]*\d\s*-\s*[\d.]+))\s*$/i
+    );
+    if (refMatch) {
+      ref = refMatch[1].replace(/\s*-\s*/, " - ").trim();
+      tail = tail.slice(0, refMatch.index);
+    }
+    return { units: tail.trim(), ref: ref };
+  }
+
+  /**
+   * Labs tab "Interim report" text (VistA routine LR7OGMP). Collection date and
+   * specimen sit in a header above each table rather than on every row.
+   */
+  function parseInterimLabs(lines) {
+    var out = { candidates: [], comments: [], unread: [], used: {} };
+    var ctx = { ts: null, specimen: "", when: "" };
+    var inTable = false;
+    var inComment = false;
 
     for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].replace(/\t/g, "    ").replace(/\s+$/, "");
+      var body = line.trim();
+
+      var spec = body.match(/^Specimen:\s*(.+?)\.?(?:\s{2,}.*)?$/i);
+      if (spec) {
+        ctx = { ts: null, specimen: spec[1], when: "" };
+        inTable = inComment = false;
+        out.used[i] = true;
+        continue;
+      }
+      var coll = body.match(/^Specimen Collection Date:\s*(.+)$/i);
+      if (coll) {
+        ctx.ts = parseTimestamp(coll[1]);
+        ctx.when = coll[1].trim();
+        out.used[i] = true;
+        continue;
+      }
+      if (/^Test name\s+Result\b/i.test(body)) {
+        inTable = true;
+        inComment = false;
+        out.used[i] = true;
+        continue;
+      }
+      if (/^(?:Report Released Date\/Time|Reporting Lab|Performing Lab Sites|Provider)\b/i.test(body)) {
+        inTable = inComment = false;
+        out.used[i] = true;
+        continue;
+      }
+      if (/^={10,}$/.test(body)) {
+        inTable = inComment = false;
+        out.used[i] = true;
+        continue;
+      }
+      if (!inTable) continue;
+      if (!body) continue;
+      out.used[i] = true;
+
+      var cmt = body.match(/^Comment:\s*(.*)$/i);
+      if (cmt) {
+        inComment = true;
+        out.comments.push({ when: ctx.when, text: cmt[1].trim() });
+        continue;
+      }
+      if (inComment) {
+        var last = out.comments[out.comments.length - 1];
+        last.text = (last.text + " " + body).trim();
+        continue;
+      }
+      if (/^Eval:/i.test(body)) continue;
+
+      // A long result pushes units and range onto their own line.
+      if (/^\s{25,}/.test(line) && out.candidates.length) {
+        var prev = out.candidates[out.candidates.length - 1];
+        var more = parseInterimTail(body);
+        if (more.units && !prev.units) prev.units = more.units;
+        if (more.ref && !prev.ref) prev.ref = more.ref;
+        continue;
+      }
+
+      var row = makeInterimRow(line, ctx, i);
+      if (row) out.candidates.push(row);
+      else out.unread.push(body);
+    }
+    return out;
+  }
+
+  function parseLabs(lines) {
+    var interim = parseInterimLabs(lines);
+    var candidates = interim.candidates;
+
+    for (var i = 0; i < lines.length; i++) {
+      if (interim.used[i]) continue;
       var rawLine = lines[i];
       var line = rawLine.trim();
       if (!line) continue;
@@ -355,6 +527,15 @@
           ""
         )
         .trim();
+
+      // Rows copied without their table header still end in a site code: "[999]"
+      if (/\s\[\d{1,6}\]\s*$/.test(rawLine)) {
+        var bare = makeInterimRow(rawLine.replace(/\s+$/, ""), { ts: ts, specimen: "" }, i);
+        if (bare) {
+          candidates.push(bare);
+          continue;
+        }
+      }
 
       // Pattern 1: CPRS Tabular Line:
       // NAME   VALUE [H/L/H*/L*]   [UNITS]   [(REF)]
@@ -447,6 +628,8 @@
       all: deduped,
       map: labMap,
       duplicatesRemoved: duplicatesRemoved,
+      comments: interim.comments,
+      unread: interim.unread,
     };
   }
 
@@ -604,26 +787,33 @@
   }
 
   function parseMedsFromDump(lines) {
-    var meds = [];
+    var kept = [];
     var inMeds = false;
     for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].trim();
-      if (!line) {
-        inMeds = false;
-        continue;
-      }
-      if (/^(?:ACTIVE .*MED|INPATIENT .*MED|OUTPATIENT .*MED|MEDICATIONS?)/i.test(line)) {
+      var body = lines[i].trim();
+      var isHeader =
+        /^(?:(?:ACTIVE|PENDING|INPATIENT|OUTPATIENT|NON-VA|RECENTLY EXPIRED|AND)\s+)*(?:MEDICATIONS?|MEDS)\b/i.test(body) &&
+        !/\d\s*(?:MG|MCG|GM|MEQ)/i.test(body);
+      if (isHeader) {
         inMeds = true;
+        kept.push(lines[i]);
         continue;
       }
-      if (
-        inMeds ||
-        /\[(?:ACTIVE|PENDING|HOLD|NON-VA)\]/i.test(line)
-      ) {
-        meds.push(line.replace(/\s+\[(?:ACTIVE|PENDING|HOLD)\]/i, "").trim());
+      if (!body) {
+        // The VistA lists put one blank line under the title.
+        var prev = i > 0 ? lines[i - 1].trim() : "";
+        if (!/Supplies\):$/i.test(prev)) inMeds = false;
+        kept.push("");
+        continue;
       }
+      if (inMeds || /\[(?:ACTIVE|PENDING|HOLD|NON-VA)\]/i.test(body)) kept.push(lines[i]);
     }
-    return meds;
+    return Utils.splitMedEntries(kept.join("\n")).map(function (e) {
+      var text = e.text.replace(/\s+\[(?:ACTIVE|PENDING|HOLD)\]/i, "").trim();
+      if (e.nonVa) text += " (Non-VA)";
+      if (e.status && e.status !== "ACTIVE") text += " [" + e.status + "]";
+      return text;
+    });
   }
 
   function parseAll(rawText) {
@@ -646,6 +836,8 @@
       labMap: labs.map,
       abnormalLabs: abnormalLabs,
       duplicatesRemoved: labs.duplicatesRemoved,
+      labComments: labs.comments,
+      unreadLabLines: labs.unread,
       echo: echo,
       imaging: imaging,
       micro: micro,
@@ -843,6 +1035,13 @@
         return l.key + ": " + formatLabVal(l) + unit + delta;
       });
       out.push("  " + labChunks.join(" | "));
+    }
+
+    if (parsed.labComments && parsed.labComments.length) {
+      out.push("  LAB COMMENTS:");
+      parsed.labComments.forEach(function (c) {
+        out.push("  " + (c.when ? c.when + ": " : "") + c.text);
+      });
     }
 
     if (options.includeImaging && (parsed.echo || parsed.imaging.length)) {

@@ -15,7 +15,7 @@
     <title>CPRS Workbench · Client-Side Clinical Utility Suite</title>
     <meta
       name="description"
-      content="100% client-side, zero-backend clinical workflow utilities for CPRS notes, medication reconciliation, consults, VA formulary lookup, cohort extraction, and discharge instructions."
+      content="Make VA CPRS easier: note templates you import into CPRS, a one-time setup checklist, a paste cleaner, and lab, medication, consult, and discharge tools that run entirely in your browser."
     />
     <link
       rel="icon"
@@ -26,6 +26,9 @@
     <script defer src="js/samples.js"></script>
     <script defer src="js/parser.js"></script>
     <script defer src="js/medrec.js"></script>
+    <script defer src="js/cleaner.js"></script>
+    <script defer src="js/templates.js"></script>
+    <script defer src="js/guide.js"></script>
     <script defer src="js/consult.js"></script>
     <script defer src="js/formulary.js"></script>
     <script defer src="js/extractor.js"></script>
@@ -48,55 +51,67 @@
         </div>
 
         <nav class="nav-list" aria-label="Clinical Tools">
-          <div class="nav-group-label">Daily Rounding &amp; Orders</div>
-          <button
-            type="button"
-            class="nav-btn is-active"
-            data-module="parser"
-            aria-current="page"
-          >
+          <div class="nav-group-label">Fix CPRS itself</div>
+          <button type="button" class="nav-btn is-active" data-module="setup" aria-current="page">
             <span class="nav-num">1</span>
+            <span class="nav-text">
+              <span class="nav-name">Set up CPRS</span>
+              <span class="nav-desc">One-time settings, shortcuts</span>
+            </span>
+          </button>
+          <button type="button" class="nav-btn" data-module="templates">
+            <span class="nav-num">2</span>
+            <span class="nav-text">
+              <span class="nav-name">Note templates</span>
+              <span class="nav-desc">Import into CPRS</span>
+            </span>
+          </button>
+          <button type="button" class="nav-btn" data-module="cleaner">
+            <span class="nav-num">3</span>
+            <span class="nav-text">
+              <span class="nav-name">Paste cleaner</span>
+              <span class="nav-desc">No more ? characters</span>
+            </span>
+          </button>
+          <div class="nav-group-label">Daily Rounding &amp; Orders</div>
+          <button type="button" class="nav-btn" data-module="parser">
+            <span class="nav-num">4</span>
             <span class="nav-text">
               <span class="nav-name">Note &amp; Scut Parser</span>
               <span class="nav-desc">Vitals, labs, fishbone, micro</span>
             </span>
           </button>
-
           <button type="button" class="nav-btn" data-module="medrec">
-            <span class="nav-num">2</span>
+            <span class="nav-num">5</span>
             <span class="nav-text">
               <span class="nav-name">Med Rec &amp; Sig-Diff</span>
               <span class="nav-desc">Diffs, duplications, renal</span>
             </span>
           </button>
-
           <button type="button" class="nav-btn" data-module="consult">
-            <span class="nav-num">3</span>
+            <span class="nav-num">6</span>
             <span class="nav-text">
               <span class="nav-name">Consult &amp; I-PASS</span>
               <span class="nav-desc">Checklists &amp; sign-out</span>
             </span>
           </button>
-
           <button type="button" class="nav-btn" data-module="formulary">
-            <span class="nav-num">4</span>
+            <span class="nav-num">7</span>
             <span class="nav-text">
               <span class="nav-name">VA Formulary &amp; Orders</span>
               <span class="nav-desc">CFU, PADR &amp; menu paths</span>
             </span>
           </button>
-
           <div class="nav-group-label">Research &amp; Discharge</div>
           <button type="button" class="nav-btn" data-module="extractor">
-            <span class="nav-num">5</span>
+            <span class="nav-num">8</span>
             <span class="nav-text">
               <span class="nav-name">Cohort Data Extractor</span>
               <span class="nav-desc">Batch .txt regex &amp; CSV</span>
             </span>
           </button>
-
           <button type="button" class="nav-btn" data-module="discharge">
-            <span class="nav-num">6</span>
+            <span class="nav-num">9</span>
             <span class="nav-text">
               <span class="nav-name">Discharge Translator</span>
               <span class="nav-desc">Provider &amp; 6th-grade sheet</span>
@@ -141,9 +156,9 @@
               </svg>
             </button>
             <div>
-              <h1 class="page-title" id="topbar-title">Smart Note &amp; Scut-Sheet Parser</h1>
+              <h1 class="page-title" id="topbar-title">Set up CPRS once</h1>
               <p class="page-sub" id="topbar-sub">
-                Normalize CPRS vitals, tabular labs, fishbones, imaging, and microbiology in one pass.
+                Settings that make every shift easier, plus a searchable list of shortcuts and menu paths.
               </p>
             </div>
           </div>
@@ -169,8 +184,211 @@
         </header>
 
         <main class="workspace" id="main-workspace" tabindex="-1">
+          <!-- SET UP CPRS -->
+          <section class="module is-active" id="mod-setup" aria-labelledby="topbar-title">
+            <div class="split-grid">
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>One-time checklist</h2>
+                  <span class="pill-count" id="setup-progress">0 of 0 done</span>
+                </div>
+                <p class="hint-line">
+                  Do these once in CPRS and they stay with your account at that site. No patient data needed.
+                </p>
+                <div class="setup-list" id="setup-list"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>Shortcuts and where things are</h2>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-setup-print">Print this list</button>
+                </div>
+                <label class="sr" for="setup-search">Search shortcuts and menu paths</label>
+                <input
+                  type="search"
+                  id="setup-search"
+                  class="search-input"
+                  placeholder="Try: sign, addendum, old notes, ECG, unsigned"
+                />
+                <div class="sub-block">
+                  <h3>Where is it?</h3>
+                  <dl class="where-list" id="setup-where"></dl>
+                </div>
+                <div class="sub-block">
+                  <h3>Keyboard shortcuts</h3>
+                  <p class="hint-line">
+                    With commas, press the keys one after another: tap Alt, then each letter.
+                  </p>
+                  <div class="table-scroll">
+                    <table class="data-table">
+                      <thead>
+                        <tr><th>To do this</th><th>Press</th><th>Works in</th></tr>
+                      </thead>
+                      <tbody id="setup-keys"></tbody>
+                    </table>
+                  </div>
+                </div>
+                <p class="hint-line mt-sm">
+                  Source: VA CPRS User Guide, GUI Version, September 2026. Older versions may differ.
+                  Items marked "varies by site" come from residency tip sheets.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- NOTE TEMPLATES -->
+          <section class="module" id="mod-templates" aria-labelledby="topbar-title" hidden>
+            <div class="panel mb-md">
+              <div class="panel-head">
+                <h2>Get these into CPRS</h2>
+                <div class="btn-row">
+                  <span class="pill-count" id="tpl-count">0 selected</span>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-tpl-copyfile">Copy file text</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-tpl-download">Download .txml file</button>
+                </div>
+              </div>
+              <ol class="step-list">
+                <li>Tick the templates you want below, then download the file.</li>
+                <li>In CPRS, open the <strong>Notes</strong> tab, then <strong>Options &gt; Edit Templates</strong>.</li>
+                <li>Click <strong>My Templates</strong>, then <strong>Tools &gt; Import Template</strong>, and choose the file. Click <strong>OK</strong>.</li>
+                <li>In a note, open the <strong>Templates</strong> drawer and double-click one to insert it.</li>
+              </ol>
+              <p class="hint-line">
+                If the download is blocked, use Copy file text, paste it into Notepad, and save it as
+                <code>workbench.txml</code> with the type set to All Files.
+              </p>
+              <div class="alert alert-warn" id="tpl-problems" hidden></div>
+            </div>
+
+            <div class="split-grid">
+              <div class="stack-col">
+                <div class="panel">
+                  <div class="panel-head">
+                    <h2>Choose templates</h2>
+                    <div class="btn-row">
+                      <button type="button" class="btn btn-ghost btn-sm" id="btn-tpl-all">Select all</button>
+                      <button type="button" class="btn btn-ghost btn-sm" id="btn-tpl-none">Clear</button>
+                    </div>
+                  </div>
+                  <div id="tpl-list"></div>
+                </div>
+
+                <div class="panel">
+                  <div class="panel-head">
+                    <h2>Your site's data objects</h2>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-tpl-objreset">Reset</button>
+                  </div>
+                  <p class="hint-line">
+                    CPRS fills in names like <code>|ALLERGIES/ADR|</code> with the patient's own data when you
+                    insert a template. Leave a box empty to get a <code>@@@</code> blank. To see the names your site
+                    has, press Ctrl+I in the CPRS Template Editor.
+                  </p>
+                  <div class="form-stack" id="tpl-objects"></div>
+                </div>
+              </div>
+
+              <div class="stack-col">
+                <div class="panel">
+                  <div class="panel-head">
+                    <h2 id="tpl-preview-title">Preview</h2>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-tpl-copy">Copy as plain text</button>
+                  </div>
+                  <p class="hint-line" id="tpl-preview-desc"></p>
+                  <pre class="cprs-output" id="tpl-preview"></pre>
+                  <p class="hint-line mt-sm">
+                    <code>@@@</code> marks a blank. At most sites CPRS will not let you sign until every one is
+                    filled in or deleted. To jump to the next one, right-click in the note and choose Find in
+                    Selected Note.
+                  </p>
+                </div>
+
+                <div class="panel">
+                  <div class="panel-head">
+                    <h2>Make your own</h2>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-tpl-example">Show an example</button>
+                  </div>
+                  <div class="form-stack">
+                    <div class="dual-fields">
+                      <label class="field">
+                        <span>Name</span>
+                        <input type="text" id="tpl-own-name" maxlength="60" placeholder="e.g. Chest pain admit" />
+                      </label>
+                      <label class="field">
+                        <span>Type</span>
+                        <select id="tpl-own-kind">
+                          <option value="dialog">Click-to-check boxes</option>
+                          <option value="text">Plain text</option>
+                        </select>
+                      </label>
+                    </div>
+                    <label class="field">
+                      <span id="tpl-own-label">One checkbox per line</span>
+                      <textarea id="tpl-own-text" class="code-input" rows="9" spellcheck="false"></textarea>
+                    </label>
+                    <p class="hint-line" id="tpl-own-hint"></p>
+                    <div class="alert alert-critical" id="tpl-own-error" role="alert" hidden></div>
+                    <div class="btn-row">
+                      <button type="button" class="btn btn-primary btn-sm" id="btn-tpl-save">Save template</button>
+                      <span class="hint-inline">Saved in this browser only. Never include patient information.</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PASTE CLEANER -->
+          <section class="module" id="mod-cleaner" aria-labelledby="topbar-title" hidden>
+            <div class="split-grid">
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>Text from Word, email, or a website</h2>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-clean-sample">Show an example</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-clean-clear">Clear</button>
+                  </div>
+                </div>
+                <label class="sr" for="clean-input">Text to clean</label>
+                <textarea
+                  id="clean-input"
+                  class="code-input tall-input"
+                  spellcheck="false"
+                  placeholder="Paste here. CPRS turns curly quotes, long dashes, and many symbols into question marks. This rewrites them first."
+                ></textarea>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>Ready for CPRS</h2>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-clean-copy">Copy clean text</button>
+                </div>
+                <div class="toggle-bar" role="group" aria-label="Cleaning options">
+                  <label class="toggle-chip">
+                    <input type="checkbox" id="opt-clean-wrap" checked />
+                    <span>Wrap lines</span>
+                  </label>
+                  <label class="toggle-chip">
+                    <input type="checkbox" id="opt-clean-consult" />
+                    <span>Consult width (74)</span>
+                  </label>
+                  <label class="toggle-chip">
+                    <input type="checkbox" id="opt-clean-markdown" checked />
+                    <span>Remove ** and # marks</span>
+                  </label>
+                </div>
+                <div class="alert alert-warn mb-sm" id="clean-warning" hidden></div>
+                <pre class="cprs-output" id="clean-output" aria-live="polite"></pre>
+                <div class="meta-bar" id="clean-stats">Nothing pasted yet.</div>
+                <p class="hint-line mt-sm">
+                  CPRS tracks pasted text and can show reviewers that it came from outside CPRS, so edit what you
+                  paste. For text you reuse, make it a template instead.
+                </p>
+              </div>
+            </div>
+          </section>
+
           <!-- MODULE 1: SMART NOTE & SCUT-SHEET PARSER -->
-          <section class="module is-active" id="mod-parser" aria-labelledby="topbar-title">
+          <section class="module" id="mod-parser" aria-labelledby="topbar-title" hidden>
             <div class="split-grid">
               <div class="panel">
                 <div class="panel-head">
@@ -194,6 +412,11 @@
                 <div class="meta-bar" id="parser-stats">
                   Waiting for input — zero data leaves your browser.
                 </div>
+                <div class="alert alert-warn mt-sm" id="parser-unread" hidden></div>
+                <p class="hint-line mt-sm">
+                  Reads the Labs tab text report (All Tests by Date), CPRS vitals, and CPRS medication lists.
+                  Check every value against the chart.
+                </p>
               </div>
 
               <div class="stack-col">
@@ -705,7 +928,7 @@
           <ul>
             <li><strong>No Servers, No Network Transmission:</strong> CPRS Workbench is a 100% client-side static application. Outbound network calls and form submissions are blocked at the browser level via <code>Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none';</code> with zero external scripts, fonts, cookies, analytics, or telemetry.</li>
             <li><strong>No Storage of Clinical Text:</strong> Pasted notes, vitals, labs, medication lists, consult drafts, and loaded <code>.txt</code> files remain strictly in volatile browser memory (RAM) and are discarded when you close/reload the tab or click <em>Wipe All Session Data</em>.</li>
-            <li><strong>Minimal Local Settings Only:</strong> Only your light/dark theme preference (<code>theme</code>) and optional custom VA formulary JSON (<code>cprs_custom_formulary_v1</code>) are written to <code>localStorage</code>. Never place patient identifiers in custom formulary JSON.</li>
+            <li><strong>Minimal Local Settings Only:</strong> Only your light/dark theme preference (<code>theme</code>), optional custom VA formulary JSON (<code>cprs_custom_formulary_v1</code>), ticked setup items (<code>cprs_setup_done_v1</code>), and templates and data object names you choose to save (<code>cprs_template_prefs_v1</code>) are written to <code>localStorage</code>. Never place patient identifiers in custom formulary JSON.</li>
             <li><strong>Static Hosting &amp; Offline Execution:</strong> This site is hosted as public static files on GitHub Pages (which handles standard TLS/HTTP edge transport outside application code). For air-gapped or maximum-control use, you may download the repository and open <code>index.html</code> directly offline (<code>file://</code>).</li>
             <li><strong>Public Source Auditability:</strong> All HTML, CSS, and unminified JavaScript are publicly inspectable at <code>github.com/MachaalaniMD/machaalanimd.github.io/tree/main/cprs</code>.</li>
           </ul>
