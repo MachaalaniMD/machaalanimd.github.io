@@ -2,7 +2,7 @@
 
 Static source for https://machaalanimd.github.io/. The collection hosts Sage, Folio, and CPRS Workbench without accounts, analytics, a backend, or persistent user-state storage.
 
-- Sage: the separate repository/site at `https://marcmachaalani.com/projects/sage/`.
+- Sage: `/projects/sage/`, copied at deploy time from https://marcmachaalani.com/projects/sage/ by `scripts/mirror-sage.mjs`. Its files are not in this repository, so the Sage links do not work when serving the source folder directly.
 - Folio: `/folio/`, an independent internal medicine and cardiology reference.
 - CPRS Workbench: `/cprs/`, note templates that import into CPRS, a setup checklist, a paste cleaner, and browser-based clinical workflow utilities.
 
@@ -26,7 +26,7 @@ The verifier checks topic and page coverage, native HTML block types, table-grid
 
 ## Publication
 
-GitHub Pages uses `.github/workflows/pages.yml`. Every push to `main` runs the verifier, stages only the public site files, and deploys the resulting static artifact. No secrets are stored in this source.
+GitHub Pages uses `.github/workflows/pages.yml`. Every push to `main` runs the verifier, stages only the public site files, adds Sage's published files and deploys the resulting static artifact. The workflow also runs daily to pick up new Sage releases. If Sage cannot be fetched, the deployment fails and the previous site stays up. No secrets are stored in this source.
 
 ## Folio editions
 

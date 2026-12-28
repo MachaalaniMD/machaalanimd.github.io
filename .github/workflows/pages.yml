@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 9 * * *' # Daily, to pick up new Sage releases
 permissions:
   contents: read
   pages: write
@@ -27,6 +29,8 @@ jobs:
           mkdir -p _site
           cp index.html styles.css home.js .nojekyll _site/
           cp -R folio assets cprs _site/
+      - name: Add Sage from its live site
+        run: node scripts/mirror-sage.mjs _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
